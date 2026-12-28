@@ -132,7 +132,7 @@ A state block runs from one `[Statedef]` to the next `[Statedef]` or non-state s
 ### Duplicate handling
 
 - **Duplicate controller parameters** (including `type`, `persistent`, `ignorehitpause`): Keep first occurrence, like the engine; add warning comment: `# WARNING: duplicate parameter: key: value`. A comment on the duplicate line goes above the controller body.
-- **Duplicate StateDef attributes:** Keep first occurrence, like the engine; warning after the header: `# WARNING: duplicate attribute: key: value`.
+- **Duplicate StateDef attributes:** Keep first occurrence, like the engine; warning after the header and its comments: `# WARNING: duplicate attribute: key: value`.
 - **Duplicate state definitions:** Skip later occurrences with warning: `# WARNING: Duplicate state X removed`. Only the state itself is skipped (`find_state_end()`, same bounds as a normal state); following sections and trailing comments are processed normally. `+1` and `1` are distinct (`+1` is kept as a string, other numbers as ints).
 
 ### Unclosed `[State]` headers
@@ -228,10 +228,6 @@ Only fixes not described elsewhere in this file; the tests cover all of them. Do
 - `word (` → `word(` tidying no longer touches string literals (it renamed commands like `"a (b)"`).
 - Negative and unsigned integer state numbers are supported; literal `+1` is the only accepted plus-prefixed value and remains distinct from `1`.
 - CLI and GUI output writes use a sibling temporary file and atomic replace, preserving an existing output if writing fails.
-
-## To do
-
-- The `[Statedef]` header comment is printed after the duplicate-attribute warning instead of before it.
 
 ## Parked / don't do unless asked
 

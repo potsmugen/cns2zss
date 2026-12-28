@@ -499,7 +499,7 @@ class CNS2ZSSTest(unittest.TestCase):
 
         result = convert('trigger1 = 1', attribute='type S ; note\nctrl x = 1')
         self.assertIn('[StateDef 1;\n\tctrl: 1;\n]', result)
-        self.assertIn('line ignored by the engine: type S\n#note\n', result)
+        self.assertIn('#note\n# WARNING: line ignored by the engine: type S\n', result)
 
     def test_map_assignment_becomes_map_and_value(self):
         source = (

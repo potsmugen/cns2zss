@@ -198,8 +198,8 @@ Null{}
 	type: S;
 	ctrl: 0;
 ]
-# WARNING: duplicate attribute: type: A
 #header comment
+# WARNING: duplicate attribute: type: A
 
 # Always
 Null{}
@@ -329,9 +329,9 @@ if B {
 #============================================================
 
 [StateDef -2]
+# Negative attribute comment
 # WARNING: attribute ignored by the engine in negative states: type: S
 # WARNING: attribute ignored by the engine in negative states: ctrl: 1
-# Negative attribute comment
 
 # NoPersistent
 if A {

@@ -894,11 +894,11 @@ def generate_zss_state(state, keep_warnings=True, warnings=None):
     else:
         output.append(f"[StateDef {state['no']}]")
 
-    if keep_warnings:
-        output.extend(state['attr_warnings'])
-
     for comment in state.get('pure_comments', []):
         output.append(comment)
+
+    if keep_warnings:
+        output.extend(state['attr_warnings'])
 
     if state['controllers']:
         output.append('')
