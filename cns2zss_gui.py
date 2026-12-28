@@ -35,6 +35,67 @@ def enable_sharp_text():
         pass
 
 
+class Tooltip:
+    """Show a short help text while the mouse rests on a widget."""
+    DELAY_MS = 500
+
+    def __init__(self, widget, text):
+        self.widget = widget
+        self.text = text
+        self.timer = None
+        self.window = None
+        widget.bind("<Enter>", self.schedule, add='+')
+        widget.bind("<Leave>", self.hide, add='+')
+        widget.bind("<ButtonPress>", self.hide, add='+')
+        # Switching to another program also hides it
+        widget.winfo_toplevel().bind("<FocusOut>", self.hide, add='+')
+
+    def schedule(self, event=None):
+        self.hide()
+        self.timer = self.widget.after(self.DELAY_MS, self.show)
+
+    def show(self):
+        self.timer = None
+        self.window = tk.Toplevel(self.widget)
+        self.window.overrideredirect(True)
+        self.window.attributes("-topmost", True)
+
+        windows = sys.platform == "win32"
+        label = tk.Label(
+            self.window,
+            text=self.text,
+            justify='left',
+            background="SystemInfoBackground" if windows else "#ffffe1",
+            foreground="SystemInfoText" if windows else "black",
+            relief='solid',
+            borderwidth=1,
+            padx="4p",
+            pady="2p"
+        )
+        label.pack()
+
+        # Below the widget, or above it if there's no room on the screen
+        widget = self.widget
+        width = label.winfo_reqwidth()
+        height = label.winfo_reqheight()
+        right = widget.winfo_vrootx() + widget.winfo_vrootwidth()
+        bottom = widget.winfo_vrooty() + widget.winfo_vrootheight()
+        x = min(widget.winfo_pointerx(), right - width)
+        y = widget.winfo_rooty() + widget.winfo_height() + 2
+        if y + height > bottom:
+            y = widget.winfo_rooty() - height - 2
+
+        self.window.geometry(f"+{x}+{y}")
+
+    def hide(self, event=None):
+        if self.timer is not None:
+            self.widget.after_cancel(self.timer)
+            self.timer = None
+        if self.window is not None:
+            self.window.destroy()
+            self.window = None
+
+
 class CNS2ZSSApp:
     def __init__(self, root):
         self.root = root
@@ -68,13 +129,15 @@ class CNS2ZSSApp:
         main.pack(fill='both', expand=True)
         main.columnconfigure(0, weight=1)
 
-        def add_button(parent, text, command, **options):
+        def add_button(parent, text, command, tooltip=None, **options):
             button = ttk.Button(
                 parent, text=text, command=command, width=16, **options
             )
             # Gap before every button except the first in its row
             first = not parent.pack_slaves()
             button.pack(side='left', padx=(0 if first else gap, 0))
+            if tooltip:
+                Tooltip(button, tooltip)
             return button
 
         # File list
@@ -108,6 +171,7 @@ class CNS2ZSSApp:
             "<<TreeviewSelect>>",
             lambda event: self.update_file_buttons()
         )
+        Tooltip(self.file_list, "Double-click a file to open it")
 
         list_scrollbar = ttk.Scrollbar(list_frame, command=self.file_list.yview)
         list_scrollbar.grid(row=0, column=1, sticky='ns')
@@ -119,9 +183,15 @@ class CNS2ZSSApp:
         self.remove_btn = add_button(
             file_buttons,
             "Remove",
-            self.remove_selected
+            self.remove_selected,
+            "Takes the selected files off the list. The files aren't deleted"
         )
-        add_button(file_buttons, "Clear list", self.clear_all)
+        add_button(
+            file_buttons,
+            "Clear list",
+            self.clear_all,
+            "Takes all files off the list. The files aren't deleted"
+        )
         self.open_folder_btn = add_button(
             file_buttons,
             "Open folder",
@@ -147,6 +217,13 @@ class CNS2ZSSApp:
             "<<ComboboxSelected>>",
             lambda event: dropdown.selection_clear()
         )
+        Tooltip(
+            dropdown,
+            "What to do with code the engine ignores.\n"
+            "Comment out: keep it as comments, with a warning\n"
+            "Remove: leave it out\n"
+            "Code that needs manual fixing is always kept"
+        )
 
         # Log area
         ttk.Label(main, text="Log:").grid(row=4, sticky='w')
@@ -169,17 +246,20 @@ class CNS2ZSSApp:
         self.convert_sel_btn = add_button(
             convert_buttons,
             "Convert selected",
-            lambda: self.convert_files(use_selection=True)
+            lambda: self.convert_files(use_selection=True),
+            "Saves each selected file as a .zss next to the original"
         )
         self.convert_all_btn = add_button(
             convert_buttons,
             "Convert all",
-            lambda: self.convert_files(use_selection=False)
+            lambda: self.convert_files(use_selection=False),
+            "Saves every listed file as a .zss next to the original"
         )
         self.cancel_btn = add_button(
             convert_buttons,
             "Stop",
             self.cancel_conversion,
+            "Finishes the current file, then stops. Converted files are kept",
             state='disabled'
         )
 
