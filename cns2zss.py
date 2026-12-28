@@ -1349,9 +1349,8 @@ if __name__ == '__main__':
         print('Conversion cancelled.')
         sys.exit(0)
 
-    cns_data, _ = read_file_with_encoding(infile)
-
     try:
+        cns_data, _ = read_file_with_encoding(infile)
         warnings = []
         zss_data = convert_cns_to_zss(cns_data, keep_warnings, warnings)
 

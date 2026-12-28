@@ -190,6 +190,17 @@ class CNS2ZSSTest(unittest.TestCase):
             self.assertIn('WARNING: Removed [Data] section', result.stdout)
             self.assertNotIn('Removed', output.read_text(encoding='utf-8'))
 
+    def test_cli_missing_file_prints_a_short_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT), str(Path(folder) / 'missing.cns')],
+                capture_output=True, text=True,
+            )
+
+        self.assertEqual(result.returncode, 1)
+        self.assertTrue(result.stdout.startswith('Error: '))
+        self.assertEqual(result.stderr, '')
+
     def test_no_statedef_returns_sentinel(self):
         source = '[Data]\nlife = 1000\n'
 

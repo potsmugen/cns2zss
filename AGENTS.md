@@ -9,6 +9,7 @@ Read the `.py` files. This doc is invariants and landmines, not a transcript. Af
 1. **Preserve everything possible.** Comments (standalone, inline, pure comments inside state blocks) must survive. Output should be clean, readable ZSS with the same logical structure.
 2. **Mechanical conversion only.** No semantic analysis, no optimization, no control-flow restructuring (e.g., no `else` conversion). Output is a direct translation, not a rewrite.
 3. **Real files beat theory.** KFM and user-provided files are the ground truth.
+4. **Files that crash MUGEN don't need fixing.** Before fixing or proposing anything, check that the original CNS loads. If it doesn't, leave the output as it is.
 
 ## Engine behavior (verified)
 
@@ -80,7 +81,6 @@ Sources: MUGEN 1.1 CNS doc and Ikemen GO `src/compiler.go`. Put reference docs i
 Rule: anything that needs manual adjustment is never removed:
 - `:=` warnings and original blocks. An invalid `[State]` tail containing `:=` is kept whole.
 - Load errors: controllers the engine rejects (no `type`, empty trigger, no `trigger1`) make the character fail to load. Don't "fix" broken input by dropping them; always keep the warning.
-- Don't spend effort on input that doesn't load in CNS. Before fixing something, check that the original CNS loads.
 
 Ordinary source comments are never affected.
 
