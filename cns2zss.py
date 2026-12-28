@@ -31,6 +31,26 @@ STATEDEF_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Empty values here are valid and mean "none", in CNS and ZSS alike
+EMPTY_IS_VALID = {
+    'attr', 'hitflag', 'guardflag', 'guardflag.not', 'edge',
+    'reversal.attr', 'reversal.guardflag', 'reversal.guardflag.not',
+}
+
+# The engine refuses to load the character when one of these is empty
+EMPTY_IS_REJECTED = {
+    'affectteam', 'air.animtype', 'air.type', 'anim', 'animtype',
+    'fall.animtype', 'ground.type', 'guard.sparkno', 'guardsound',
+    'helpertype', 'hitsound', 'movetype', 'p2clsncheck', 'p2clsnrequire',
+    'physics', 'postype', 'projanim', 'projcancelanim', 'projhitanim',
+    'projremanim', 'snd', 'space', 'sparkno', 'spr', 'statetype',
+}
+
+# StateDef attributes the engine skips when empty; the others don't load
+EMPTY_ATTRIBUTE_IS_IGNORED = {
+    'ctrl', 'facep2', 'poweradd', 'sprpriority', 'velset',
+}
+
 
 def parse_state_number(statedef_match):
     number = statedef_match.group(1)
@@ -223,6 +243,35 @@ def is_comment_or_blank(line: str) -> bool:
 # ----------------------------------------------------------------------
 # Parsing
 # ----------------------------------------------------------------------
+
+def remove_empty_parameters(controller):
+    """Drop empty parameters the engine skips in CNS; ZSS won't load with them."""
+    params = controller['params']
+    controller_type = (controller['type'] or '').lower()
+
+    for key in [key for key, value in params.items() if not value]:
+        if key in EMPTY_IS_VALID or (
+            controller_type in ('hitby', 'nothitby') and key in ('value', 'value2')
+        ):
+            continue
+
+        sets_variable = any(name in params for name in ('v', 'fv', 'sysv', 'sysfv'))
+
+        # Left as they are, so ZSS reports the same error as CNS
+        if key in EMPTY_IS_REJECTED or (key == 'value' and sets_variable):
+            continue
+
+        del params[key]
+        controller['trigger_warnings'].append(
+            f'# WARNING: empty parameter ignored by the engine: {key}'
+        )
+
+        comment = controller['param_comments'].pop(key, None)
+        controller['pure_comments'].extend(
+            ([comment] if comment else [])
+            + controller['comments_after'].pop(key, [])
+        )
+
 
 def parse_state_block(lines):
     """Parse one complete Statedef block."""
@@ -559,8 +608,19 @@ def parse_state_block(lines):
     if current_controller:
         state['controllers'].append(current_controller)
 
+    for attribute, value in list(state['attributes'].items()):
+        if not value and attribute in EMPTY_ATTRIBUTE_IS_IGNORED:
+            del state['attributes'][attribute]
+            state['attr_warnings'].append(
+                f'# WARNING: empty attribute ignored by the engine: {attribute}'
+            )
+
+            if attribute in state['attr_comments']:
+                state['pure_comments'].append(state['attr_comments'].pop(attribute))
+
     # CNS stops checking triggers at the first missing number after trigger1.
     for controller in state['controllers']:
+        remove_empty_parameters(controller)
         triggers = controller['triggers']
 
         if 1 not in triggers:

@@ -24,6 +24,7 @@ Sources: MUGEN 1.1 CNS doc and Ikemen GO `src/compiler.go`. Put reference docs i
 - A trigger number whose value is constant `1` is always true; constant `0` is never true.
 - `persistent`: default 1; 0 = once per state entry; N = every Nth time the full condition (triggeralls + triggers) passes. Ignored in negative states and `+1` (Ikemen stores `+1` as -10).
 - `persistent` over 128 counts as 1 in CNS (Ikemen), but not in ZSS. Empty `persistent =` counts as 0; empty `ignorehitpause =` counts as not set.
+- Empty parameters (`y =`): CNS skips most of them, ZSS won't load. Exceptions: flags/`attr` (and `value` in HitBy/NotHitBy) are valid when empty and mean "none"; anims, sounds, sparks and type names don't load in CNS either, so they are left as they are. See the `EMPTY_*` sets in `cns2zss.py`.
 - `ignorehitpause`: default 0. `persistent` and `ignorehitpause` can't be expressions.
 - Duplicate parameters, including `type`/`persistent`/`ignorehitpause`: first wins, later ones are ignored. Repeated triggers aren't duplicates (that's AND).
 - `var()`, `fvar()`, `sysvar()`, `sysfvar()` and `map()` are valid parameter names. VarSet also takes `v`/`fv`/`sysv`/`sysfv` + `value`; one variable per controller.
@@ -196,6 +197,7 @@ In `format_controller_body`, if the CNS sets `ignorehitpause` on `explod`, `modi
 - **Don't put `persistent` on the outer `if` of a nested pair.** A ZSS block consumes its persistence whenever its own condition passes, so the outer `if` would be used up by the triggeralls alone. MUGEN counts the times the controller would run, i.e. the full condition, which is the inner `if`.
 - **Don't emit `persistent` in negative states or `+1`.** ZSS won't compile it.
 - **Don't check `:=` only in triggers.** Scan every line of every controller.
+- **Don't drop empty `guardflag`/`hitflag`/`attr`.** `hitflag =` means "hits nobody"; without it the default applies.
 - **Don't hardcode `100` for line limit.** Use `MAX_ONE_LINE_LEN` constant.
 - **Don't add runtime dependencies.** GUI is stdlib-only; PyInstaller is a build‑time exception.
 - **Don't use `tkinter` in core.** Core is pure text processing; GUI imports it.
@@ -207,6 +209,7 @@ In `format_controller_body`, if the CNS sets `ignorehitpause` on `explod`, `modi
 
 ## Regressions
 
+- Empty parameters and StateDef attributes the engine skips are removed with a warning instead of producing `y: `, which ZSS refuses to load.
 - Lines are split with `split_lines()`, never `str.splitlines()`: the latter also breaks on byte 0x85 (`…` in Windows-1252), which turned the rest of a comment into code. Windows-1252 is tried before latin-1.
 - `persistent` over 128 is dropped (ZSS would fire every Nth time), and empty `persistent =` / `ignorehitpause =` no longer produce `persistent()` / a set flag.
 - `ignorehitpause = 0` on explod/modifyexplod/afterimage is kept as a parameter instead of dropped (the engine's default there isn't 0).

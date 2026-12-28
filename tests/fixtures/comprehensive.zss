@@ -128,6 +128,17 @@ persistent(0) if Time = 5 {
 	VelSet{x: 2}
 }
 
+# EmptyParameter
+if Time = 5 {
+	# Empty comment
+	# Comment after empty
+	# WARNING: empty parameter ignored by the engine: y
+	VelSet{x: 2}
+}
+
+# EmptyFlagsAreValid
+HitDef{attr: S, NA; guardflag: ; hitflag: }
+
 # OutOfOrderTriggers
 if (A
 && D)

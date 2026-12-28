@@ -107,6 +107,20 @@ persistent =
 ignorehitpause =
 x = 2
 
+[State 20, EmptyParameter]
+type = VelSet
+trigger1 = Time = 5
+x = 2
+y = ; Empty comment
+; Comment after empty
+
+[State 20, EmptyFlagsAreValid]
+type = HitDef
+trigger1 = 1
+attr = S, NA
+guardflag =
+hitflag =
+
 [State 20, OutOfOrderTriggers]
 type = ChangeState
 trigger2 = B

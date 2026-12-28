@@ -73,6 +73,7 @@ class CNS2ZSSTest(unittest.TestCase):
             'State 10 [DuplicateParameter]: duplicate parameter: text: "second"',
             'State 10 [AssignmentInParameter]: assignment operator `:=` found. '
             'Manual adjustment required.',
+            'State 20 [EmptyParameter]: empty parameter ignored by the engine: y',
             'Duplicate state 20 removed',
             'Removed [Data] section',
             'State 200: duplicate attribute: type: A',
@@ -351,6 +352,29 @@ class CNS2ZSSTest(unittest.TestCase):
                     self.assertEqual(encoding, name)
                     self.assertIn(f'type: S; # standing{char} ctrl = 1\n]', result)
                     self.assertIn(f'x: 1; # slow{char} y = 2\n}}', result)
+
+    def test_empty_parameters_follow_the_engine(self):
+        def convert(controller, line, keep_warnings=True, attribute=''):
+            return convert_cns_to_zss(
+                f'[Statedef 1]\n{attribute}\n[State 1, x]\ntype = {controller}\n'
+                f'trigger1 = 1\n{line}\n', keep_warnings
+            )
+
+        self.assertIn(
+            '# WARNING: empty parameter ignored by the engine: y\nVelSet{x: 2}',
+            convert('VelSet', 'x = 2\ny ='),
+        )
+        self.assertNotIn('WARNING', convert('VelSet', 'x = 2\ny =', False))
+        self.assertIn('HitDef{guardflag: }', convert('HitDef', 'guardflag ='))
+        self.assertIn('NotHitBy{value: }', convert('NotHitBy', 'value ='))
+
+        # CNS doesn't load with these either, so they are left as they are
+        self.assertIn('Explod{postype: }', convert('Explod', 'postype ='))
+        self.assertIn('varSet{v: 1; value: }', convert('VarSet', 'var(1) ='))
+
+        result = convert('VelSet', 'x = 1', attribute='ctrl =\nsprpriority = 1')
+        self.assertIn('[StateDef 1;\n\tsprpriority: 1;\n]', result)
+        self.assertIn('empty attribute ignored by the engine: ctrl', result)
 
     def test_map_assignment_becomes_map_and_value(self):
         source = (
