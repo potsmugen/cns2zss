@@ -88,6 +88,12 @@ length = 5
 paladd = 1, 2, 3
 ignorehitpause = 1
 
+[State 20, ExplodNoIgnoreHitPause]
+type = Explod
+trigger1 = 1
+anim = 10
+ignorehitpause = 0
+
 [State 20, OutOfOrderTriggers]
 type = ChangeState
 trigger2 = B

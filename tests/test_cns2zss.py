@@ -290,6 +290,24 @@ class CNS2ZSSTest(unittest.TestCase):
         self.assertIn('if (Time % 4) = (0) {', result)
         self.assertIn('if ((A) || (B))\n&& C {', result)
 
+    def test_ignorehitpause_zero_is_kept_where_it_is_a_parameter(self):
+        for name in ('Explod', 'ModifyExplod', 'AfterImage'):
+            with self.subTest(type=name):
+                result = convert_cns_to_zss(
+                    f'[Statedef 1]\n[State 1, x]\ntype = {name}\n'
+                    'trigger1 = A\nignorehitpause = 0\ntime = 1\n'
+                )
+
+                self.assertIn(
+                    f'\nif A {{\n\t{name}{{ignorehitpause: 0; time: 1}}', result
+                )
+
+        result = convert_cns_to_zss(
+            '[Statedef 1]\n[State 1, x]\ntype = VelSet\n'
+            'trigger1 = A\nignorehitpause = 0\nx = 1\n'
+        )
+        self.assertNotIn('ignorehitpause', result)
+
     def test_map_assignment_becomes_map_and_value(self):
         source = (
             '[Statedef 200]\n[State 200, x]\ntype = MapSet\n'

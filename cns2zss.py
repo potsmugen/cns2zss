@@ -585,16 +585,18 @@ def format_controller_body(
     comments_after = comments_after or {}
     all_params = list(params.items())
 
+    # These also read it as a parameter that isn't 0 by default, so 0 must be kept.
     if (
         ignorehitpause_val is not None
-        and ignorehitpause_val != '0'
         and controller_type.lower() in (
             'explod',
             'modifyexplod',
             'afterimage',
         )
     ):
-        all_params.insert(0, ('ignorehitpause', '1'))
+        all_params.insert(
+            0, ('ignorehitpause', '0' if ignorehitpause_val == '0' else '1')
+        )
 
     if not all_params and not duplicates:
         return f'{controller_type}{{}}'

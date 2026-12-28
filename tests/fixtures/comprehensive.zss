@@ -115,6 +115,9 @@ ignorehitpause {
 	}
 }
 
+# ExplodNoIgnoreHitPause
+Explod{ignorehitpause: 0; anim: 10}
+
 # OutOfOrderTriggers
 if (A
 && D)

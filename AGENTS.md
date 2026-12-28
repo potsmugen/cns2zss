@@ -152,7 +152,7 @@ ZSS refuses to compile `persistent` in negative states and `[Statedef +1]` (CNS 
 
 ### ignorehitpause insertion
 
-In `format_controller_body`, if `ignorehitpause_val is not None and ignorehitpause_val != '0'`, and `controller_type.lower()` is `'explod'`, `'modifyexplod'`, or `'afterimage'`, it inserts `ignorehitpause: 1` as the first parameter. This matches ZSS behavior for those controllers.
+In `format_controller_body`, if the CNS sets `ignorehitpause` on `explod`, `modifyexplod` or `afterimage`, it is inserted as the first parameter (`0` or `1`). The engine reads it twice for these: as the generic flag (default 0) and as a parameter. The parameter defaults to 1 for `explod`/`afterimage` and to "unchanged" for `modifyexplod`, so an explicit `0` must be kept.
 
 ## Output formatting
 
@@ -206,6 +206,7 @@ In `format_controller_body`, if `ignorehitpause_val is not None and ignorehitpau
 
 ## Regressions
 
+- `ignorehitpause = 0` on explod/modifyexplod/afterimage is kept as a parameter instead of dropped (the engine's default there isn't 0).
 - `(A) = (B)` and `(A) || (B)` no longer lose their first and last parentheses; the first broke the ZSS, the second lost its grouping when joined with `&&`.
 - Controllers with an unclosed `[State` header were silently dropped; now kept as comments with a warning, like the engine ignores them.
 - Comments above a `[State]` header go above the controller's label, not inside its `if` (e.g. KFM's banners in `kfm.cmd`).
