@@ -329,6 +329,29 @@ class CNS2ZSSTest(unittest.TestCase):
             'ignorehitpause', convert('ignorehitpause =', 'ModifyExplod')
         )
 
+    def test_ellipsis_byte_is_not_a_line_break(self):
+        source = (
+            '[Statedef 1]\r\ntype = S ; standing\u2026 ctrl = 1\r\n'
+            '[State 1, x]\r\ntype = VelSet\r\ntrigger1 = 1\r\n'
+            'x = 1 ; slow\u2026 y = 2\r\n'
+        ).encode('cp1252')
+
+        with tempfile.TemporaryDirectory() as folder:
+            # 0x81 isn't valid in cp1252, so the second file falls back to latin-1
+            for name, data, char in (
+                ('cp1252', source, '\u2026'),
+                ('latin-1', b'; \x81 \r\n' + source, '\x85'),
+            ):
+                with self.subTest(encoding=name):
+                    path = Path(folder) / 'test.cns'
+                    path.write_bytes(data)
+                    text, encoding = read_file_with_encoding(path)
+                    result = convert_cns_to_zss(text)
+
+                    self.assertEqual(encoding, name)
+                    self.assertIn(f'type: S; # standing{char} ctrl = 1\n]', result)
+                    self.assertIn(f'x: 1; # slow{char} y = 2\n}}', result)
+
     def test_map_assignment_becomes_map_and_value(self):
         source = (
             '[Statedef 200]\n[State 200, x]\ntype = MapSet\n'

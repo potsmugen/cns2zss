@@ -94,6 +94,11 @@ def map_enum_value(param_name: str, value: str) -> str:
     return value
 
 
+def split_lines(text: str) -> list[str]:
+    """Split on real line breaks only; splitlines() also breaks on `…` in some files."""
+    return re.split(r'\r\n|\r|\n', text)
+
+
 def split_code_and_comment(line: str) -> tuple[str, str | None]:
     """Split a line into code and comment."""
     if ';' not in line:
@@ -844,14 +849,14 @@ def generate_zss_state(state, keep_warnings=True, warnings=None):
             ])
             body_lines.extend('# ' + raw_line.rstrip() for raw_line in raw_block)
 
-        body_lines.extend(format_controller_body(
+        body_lines.extend(split_lines(format_controller_body(
             controller['type'],
             controller['params'],
             controller.get('param_comments', {}),
             controller.get('duplicates', []) if keep_warnings else [],
             controller.get('ignorehitpause'),
             controller.get('comments_after'),
-        ).splitlines())
+        )))
         body_lines.extend(controller.get('comments_end', []))
 
         # Wrap operators that bind looser than &&, so joining with && is safe.
@@ -1006,11 +1011,11 @@ def convert_cns_to_zss(
     """
     if not any(
         STATEDEF_RE.match(strip_comment_for_parsing(line))
-        for line in content.splitlines()
+        for line in split_lines(content)
     ):
         return '(NO_STATEDDEF)'
 
-    lines = content.splitlines()
+    lines = split_lines(content)
     output = []
     pending = []
     seen_states = set()
@@ -1184,6 +1189,7 @@ def read_file_with_encoding(filepath):
         'utf-8-sig',
         'shift_jis',
         'cp932',
+        'cp1252',
         'latin-1',
     ):
         try:

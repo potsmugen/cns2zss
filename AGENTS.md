@@ -207,6 +207,7 @@ In `format_controller_body`, if the CNS sets `ignorehitpause` on `explod`, `modi
 
 ## Regressions
 
+- Lines are split with `split_lines()`, never `str.splitlines()`: the latter also breaks on byte 0x85 (`…` in Windows-1252), which turned the rest of a comment into code. Windows-1252 is tried before latin-1.
 - `persistent` over 128 is dropped (ZSS would fire every Nth time), and empty `persistent =` / `ignorehitpause =` no longer produce `persistent()` / a set flag.
 - `ignorehitpause = 0` on explod/modifyexplod/afterimage is kept as a parameter instead of dropped (the engine's default there isn't 0).
 - `(A) = (B)` and `(A) || (B)` no longer lose their first and last parentheses; the first broke the ZSS, the second lost its grouping when joined with `&&`.
