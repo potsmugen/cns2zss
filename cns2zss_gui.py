@@ -7,7 +7,7 @@ import sys
 import subprocess
 import threading
 import tkinter as tk
-from tkinter import filedialog, messagebox, scrolledtext
+from tkinter import filedialog, font, messagebox, scrolledtext, ttk
 
 from cns2zss import (
     convert_cns_to_zss,
@@ -22,6 +22,19 @@ def resource_path(relative_path):
     return os.path.join(base_path, relative_path)
 
 
+def enable_sharp_text():
+    """Ask Windows not to stretch (blur) the window on scaled displays."""
+    if sys.platform != "win32":
+        return
+
+    try:
+        import ctypes
+        ctypes.OleDLL("shcore").SetProcessDpiAwareness(1)
+    except (ImportError, AttributeError, OSError):
+        # Already set, or not supported by this Windows version
+        pass
+
+
 class CNS2ZSSApp:
     def __init__(self, root):
         self.root = root
@@ -30,7 +43,14 @@ class CNS2ZSSApp:
         self.worker_thread = None
         self.close_when_done = False
         root.title("CNS to ZSS Converter")
-        root.geometry("750x550")
+
+        # Sizes below are for a 100% display; px() scales them for larger ones
+        scale = max(1.0, root.winfo_fpixels("1i") / 96)
+
+        def px(size):
+            return round(size * scale)
+
+        root.geometry(f"{px(750)}x{px(550)}")
         root.protocol("WM_DELETE_WINDOW", self.on_close)
         if sys.platform == "win32":
             root.iconbitmap(resource_path(os.path.join("assets", "icon.ico")))
@@ -40,116 +60,121 @@ class CNS2ZSSApp:
             )
             root.iconphoto(True, self.window_icon)
 
-        # File selection
-        tk.Label(
-            root,
-            text="Select CNS files to convert:"
-        ).pack(anchor='w', padx=5, pady=2)
+        # Margins and gaps follow Microsoft's Win32 layout guide
+        margin = px(11)
+        gap = px(7)
 
-        self.file_listbox = tk.Listbox(
-            root,
-            selectmode=tk.EXTENDED,
+        main = ttk.Frame(root, padding=margin)
+        main.pack(fill='both', expand=True)
+        main.columnconfigure(0, weight=1)
+
+        def add_button(parent, text, command, **options):
+            button = ttk.Button(
+                parent, text=text, command=command, width=16, **options
+            )
+            # Gap before every button except the first in its row
+            first = not parent.pack_slaves()
+            button.pack(side='left', padx=(0 if first else gap, 0))
+            return button
+
+        # File list
+        ttk.Label(main, text="Files to convert:").grid(row=0, sticky='w')
+
+        list_frame = ttk.Frame(main)
+        list_frame.grid(row=1, sticky='ew', pady=(px(5), gap))
+        list_frame.columnconfigure(0, weight=1)
+
+        # The default row height ignores display scaling and cuts off the text
+        line_height = font.nametofont("TkDefaultFont").metrics("linespace")
+        ttk.Style(root).configure("Treeview", rowheight=line_height + px(4))
+
+        # Each row's ID is the full path of its file
+        self.file_list = ttk.Treeview(
+            list_frame,
+            columns=("file", "folder"),
+            show="headings",
+            selectmode="extended",
             height=6
         )
-        self.file_listbox.pack(fill='x', padx=5, pady=2)
-        self.file_listbox.bind("<Double-Button-1>", self.open_input_file)
-
-        # Button row - centered
-        btn_frame = tk.Frame(root)
-        btn_frame.pack(anchor='center', pady=2)
-
-        tk.Button(
-            btn_frame,
-            text="Add Files",
-            command=self.add_files
-        ).pack(side='left', padx=2)
-
-        tk.Button(
-            btn_frame,
-            text="Remove Selected",
-            command=self.remove_selected
-        ).pack(side='left', padx=2)
-
-        tk.Button(
-            btn_frame,
-            text="Clear All",
-            command=self.clear_all
-        ).pack(side='left', padx=2)
-
-        tk.Button(
-            btn_frame,
-            text="Open File Location",
-            command=self.open_location
-        ).pack(side='left', padx=2)
-
-        # Convert buttons
-        convert_frame = tk.Frame(root)
-        convert_frame.pack(pady=10)
-
-        self.convert_sel_btn = tk.Button(
-            convert_frame,
-            text="Convert Selected",
-            command=lambda: self.convert_files(use_selection=True)
+        self.file_list.heading("file", text="File", anchor='w')
+        self.file_list.heading("folder", text="Folder", anchor='w')
+        self.file_list.column(
+            "file", width=px(200), minwidth=px(80), stretch=False
         )
-        self.convert_sel_btn.pack(side='left', padx=5)
+        self.file_list.column("folder", width=px(400), minwidth=px(80))
+        self.file_list.grid(row=0, column=0, sticky='ew')
+        self.file_list.bind("<Double-Button-1>", self.open_input_file)
 
-        self.convert_all_btn = tk.Button(
-            convert_frame,
-            text="Convert All",
-            command=lambda: self.convert_files(use_selection=False)
-        )
-        self.convert_all_btn.pack(side='left', padx=5)
+        list_scrollbar = ttk.Scrollbar(list_frame, command=self.file_list.yview)
+        list_scrollbar.grid(row=0, column=1, sticky='ns')
+        self.file_list.configure(yscrollcommand=list_scrollbar.set)
 
-        self.cancel_btn = tk.Button(
-            convert_frame,
-            text="Cancel Batch",
-            command=self.cancel_conversion,
-            state='disabled'
-        )
-        self.cancel_btn.pack(side='left', padx=5)
+        file_buttons = ttk.Frame(main)
+        file_buttons.grid(row=2, sticky='w')
+        add_button(file_buttons, "Add files...", self.add_files)
+        add_button(file_buttons, "Remove", self.remove_selected)
+        add_button(file_buttons, "Clear list", self.clear_all)
+        add_button(file_buttons, "Open folder", self.open_location)
 
         # "Remove" drops warnings and code the engine ignores; `:=` warnings stay.
-        option_frame = tk.Frame(root)
-        option_frame.pack()
-        tk.Label(option_frame, text="Incorrect code handling:").pack()
+        option_frame = ttk.Frame(main)
+        option_frame.grid(row=3, sticky='w', pady=margin)
+        ttk.Label(option_frame, text="Incorrect code:").pack(side='left')
         self.incorrect_code = tk.StringVar(value="Comment out")
-        tk.OptionMenu(
+        dropdown = ttk.Combobox(
             option_frame,
-            self.incorrect_code,
-            "Comment out",
-            "Remove"
-        ).pack()
-
-        # Clear Log goes under the log; packed first so resizing can't hide it.
-        tk.Button(
-            root,
-            text="Clear Log",
-            command=self.clear_log
-        ).pack(side='bottom', pady=2)
+            textvariable=self.incorrect_code,
+            values=("Comment out", "Remove"),
+            state='readonly',
+            width=16
+        )
+        dropdown.pack(side='left', padx=(px(5), 0))
+        # Don't leave the chosen text highlighted
+        dropdown.bind(
+            "<<ComboboxSelected>>",
+            lambda event: dropdown.selection_clear()
+        )
 
         # Log area
-        tk.Label(
-            root,
-            text="Conversion log:"
-        ).pack(anchor='w', padx=5)
+        ttk.Label(main, text="Log:").grid(row=4, sticky='w')
 
         self.log_text = scrolledtext.ScrolledText(
-            root,
+            main,
             wrap=tk.WORD,
             height=15
         )
-        self.log_text.pack(
-            fill='both',
-            expand=True,
-            padx=5,
-            pady=2
+        self.log_text.grid(row=5, sticky='nsew', pady=(px(5), gap))
+        # Only the log grows and shrinks with the window
+        main.rowconfigure(5, weight=1)
+
+        bottom_row = ttk.Frame(main)
+        bottom_row.grid(row=6, sticky='ew')
+        add_button(bottom_row, "Clear log", self.clear_log)
+
+        convert_buttons = ttk.Frame(bottom_row)
+        convert_buttons.pack(side='right', padx=(gap, 0))
+        self.convert_sel_btn = add_button(
+            convert_buttons,
+            "Convert selected",
+            lambda: self.convert_files(use_selection=True)
+        )
+        self.convert_all_btn = add_button(
+            convert_buttons,
+            "Convert all",
+            lambda: self.convert_files(use_selection=False)
+        )
+        self.cancel_btn = add_button(
+            convert_buttons,
+            "Stop",
+            self.cancel_conversion,
+            state='disabled'
         )
 
         # Don't let the window shrink past the buttons; only the log shrinks.
         root.update_idletasks()
         root.minsize(
             root.winfo_reqwidth(),
-            root.winfo_reqheight() - self.log_text.winfo_reqheight() + 60
+            root.winfo_reqheight() - self.log_text.winfo_reqheight() + px(60)
         )
 
     def add_files(self):
@@ -162,29 +187,27 @@ class CNS2ZSSApp:
         )
 
         for path in paths:
-            if path not in self.file_listbox.get(0, tk.END):
-                self.file_listbox.insert(tk.END, path)
+            if not self.file_list.exists(path):
+                folder, name = os.path.split(os.path.normpath(path))
+                self.file_list.insert(
+                    "", tk.END, iid=path, values=(name, folder)
+                )
 
     def remove_selected(self):
-        selected = self.file_listbox.curselection()
-
-        for idx in reversed(selected):
-            self.file_listbox.delete(idx)
+        self.file_list.delete(*self.file_list.selection())
 
     def clear_all(self):
-        self.file_listbox.delete(0, tk.END)
+        self.file_list.delete(*self.file_list.get_children())
 
     def clear_log(self):
         self.log_text.delete(1.0, tk.END)
 
     def open_input_file(self, event):
         """Open the double-clicked input file with its default application."""
-        index = self.file_listbox.nearest(event.y)
-        row = self.file_listbox.bbox(index)
-        if row is None or not row[1] <= event.y < row[1] + row[3]:
+        filepath = self.file_list.identify_row(event.y)
+        if not filepath:
             return "break"
 
-        filepath = self.file_listbox.get(index)
         if not os.path.isfile(filepath):
             messagebox.showerror("Error", f"File does not exist: {filepath}")
             return "break"
@@ -208,7 +231,7 @@ class CNS2ZSSApp:
 
     def open_location(self):
         """Open the OS file browser at the folder of the selected file."""
-        selection = self.file_listbox.curselection()
+        selection = self.file_list.selection()
 
         if not selection:
             messagebox.showwarning(
@@ -217,7 +240,7 @@ class CNS2ZSSApp:
             )
             return
 
-        filepath = self.file_listbox.get(selection[0])
+        filepath = selection[0]
         folder = os.path.dirname(os.path.abspath(filepath))
 
         if not os.path.exists(folder):
@@ -242,25 +265,20 @@ class CNS2ZSSApp:
             return
 
         if use_selection:
-            selected = self.file_listbox.curselection()
+            paths = self.file_list.selection()
 
             # With a single file listed, there's nothing to choose.
-            if not selected and self.file_listbox.size() == 1:
-                selected = (0,)
+            if not paths and len(self.file_list.get_children()) == 1:
+                paths = self.file_list.get_children()
 
-            if not selected:
+            if not paths:
                 messagebox.showwarning(
                     "No selection",
                     "Please select at least one file."
                 )
                 return
-
-            paths = [
-                self.file_listbox.get(i)
-                for i in selected
-            ]
         else:
-            paths = list(self.file_listbox.get(0, tk.END))
+            paths = self.file_list.get_children()
 
             if not paths:
                 messagebox.showwarning(
@@ -319,7 +337,7 @@ class CNS2ZSSApp:
 
         self.cancel_event.set()
         self.cancel_btn.config(state='disabled')
-        self.log("Cancellation requested; finishing the current file...")
+        self.log("Stopping after the current file...")
 
     def on_close(self):
         if not self.conversion_active:
@@ -328,7 +346,7 @@ class CNS2ZSSApp:
 
         close_after_cancel = messagebox.askyesno(
             "Conversion in progress",
-            "Cancel the batch and close after the current file finishes?",
+            "Stop the batch and close after the current file finishes?",
             parent=self.root
         )
         if close_after_cancel:
@@ -389,7 +407,7 @@ class CNS2ZSSApp:
         )
 
     def _convert_done(self, converted, skipped, failed, total, cancelled):
-        status = "Cancelled" if cancelled else "Done"
+        status = "Stopped" if cancelled else "Done"
         summary = (
             f"{status}. Converted: {converted}; skipped: {skipped}; "
             f"failed: {failed}"
@@ -411,6 +429,7 @@ class CNS2ZSSApp:
 
 
 if __name__ == "__main__":
+    enable_sharp_text()
     root = tk.Tk()
     app = CNS2ZSSApp(root)
     root.mainloop()

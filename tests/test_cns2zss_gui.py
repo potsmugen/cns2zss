@@ -169,10 +169,9 @@ class CNS2ZSSGuiTest(unittest.TestCase):
         app = CNS2ZSSApp.__new__(CNS2ZSSApp)
         app.conversion_active = False
         app.cancel_event = threading.Event()
-        app.file_listbox = Mock()
-        app.file_listbox.curselection.return_value = ()
-        app.file_listbox.size.return_value = 1
-        app.file_listbox.get.return_value = 'only.cns'
+        app.file_list = Mock()
+        app.file_list.selection.return_value = ()
+        app.file_list.get_children.return_value = ('only.cns',)
         app.incorrect_code = Mock()
         app.incorrect_code.get.return_value = 'Comment out'
         app.convert_sel_btn = Mock()
@@ -194,8 +193,8 @@ class CNS2ZSSGuiTest(unittest.TestCase):
                 app = CNS2ZSSApp.__new__(CNS2ZSSApp)
                 app.conversion_active = False
                 app.cancel_event = threading.Event()
-                app.file_listbox = Mock()
-                app.file_listbox.get.return_value = ('missing.cns',)
+                app.file_list = Mock()
+                app.file_list.get_children.return_value = ('missing.cns',)
                 app.incorrect_code = Mock()
                 app.incorrect_code.get.return_value = choice
                 app.convert_sel_btn = Mock()
