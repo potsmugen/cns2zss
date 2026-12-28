@@ -237,6 +237,17 @@ if 1 || var(5) := root,var(5) {
 	Null{}
 }
 
+# SeparateParens
+if (Time % 4) = (0) {
+	Null{}
+}
+
+# SeparateParensOr
+if ((A) || (B))
+&& C {
+	Null{}
+}
+
 # WARNING: no type; the engine rejects this controller
 # [State 200, NoType] ; engine rejects
 # trigger1 = 1

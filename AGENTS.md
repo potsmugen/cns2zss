@@ -206,6 +206,7 @@ In `format_controller_body`, if `ignorehitpause_val is not None and ignorehitpau
 
 ## Regressions
 
+- `(A) = (B)` and `(A) || (B)` no longer lose their first and last parentheses; the first broke the ZSS, the second lost its grouping when joined with `&&`.
 - Controllers with an unclosed `[State` header were silently dropped; now kept as comments with a warning, like the engine ignores them.
 - Comments above a `[State]` header go above the controller's label, not inside its `if` (e.g. KFM's banners in `kfm.cmd`).
 - Comments before a `[State]` header went to the previous controller, and a controller's closing comments left the state; a blank line now decides which side they belong to.

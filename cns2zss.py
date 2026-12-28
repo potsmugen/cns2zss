@@ -120,20 +120,7 @@ def get_comment_for_line(line: str) -> str | None:
 
 def clean_condition(condition: str) -> str:
     """Remove redundant outer parentheses from a condition."""
-    condition = condition.strip()
-
-    if condition.startswith('(') and condition.endswith(')'):
-        depth = 0
-
-        for index, char in enumerate(condition):
-            if char == '(':
-                depth += 1
-            elif char == ')':
-                depth -= 1
-
-                if depth == 0 and index == len(condition) - 1:
-                    condition = condition[1:-1].strip()
-                    break
+    condition = strip_outer_parens(condition)
 
     # Tidy `word (` to `word(`, but never inside string literals.
     parts = re.split(r'("[^"]*")', condition)

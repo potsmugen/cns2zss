@@ -197,6 +197,15 @@ map(combo) = 5
 type = Null
 trigger1 = 1 || var(5) := root,var(5)
 
+[State 200, SeparateParens]
+type = Null
+trigger1 = (Time % 4) = (0)
+
+[State 200, SeparateParensOr]
+type = Null
+trigger1 = (A) || (B)
+trigger1 = C
+
 [State 200, NoType] ; engine rejects
 trigger1 = 1
 

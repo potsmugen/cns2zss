@@ -280,6 +280,16 @@ class CNS2ZSSTest(unittest.TestCase):
 
         self.assertIn('(A ^^ B)\n&& C', convert_cns_to_zss(source))
 
+    def test_separate_paren_pairs_are_not_stripped(self):
+        result = convert_cns_to_zss(
+            '[Statedef 1]\n[State 1, A]\ntype = Null\n'
+            'trigger1 = (Time % 4) = (0)\n'
+            '[State 1, B]\ntype = Null\ntrigger1 = (A) || (B)\ntrigger1 = C\n'
+        )
+
+        self.assertIn('if (Time % 4) = (0) {', result)
+        self.assertIn('if ((A) || (B))\n&& C {', result)
+
     def test_map_assignment_becomes_map_and_value(self):
         source = (
             '[Statedef 200]\n[State 200, x]\ntype = MapSet\n'
