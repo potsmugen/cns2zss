@@ -74,6 +74,8 @@ class CNS2ZSSTest(unittest.TestCase):
             'State 10 [AssignmentInParameter]: assignment operator `:=` found. '
             'Manual adjustment required.',
             'State 20 [EmptyParameter]: empty parameter ignored by the engine: y',
+            'State 20 [TwoVariables]: duplicate parameter: fv: 2',
+            'State 20 [TwoVariables]: duplicate parameter: value: 6',
             'Duplicate state 20 removed',
             'State +1: attribute ignored by the engine in negative states: type: S',
             'Removed [Data] section',
@@ -390,6 +392,16 @@ class CNS2ZSSTest(unittest.TestCase):
                 self.assertNotIn('WARNING', convert_cns_to_zss(source, False))
 
         self.assertIn('\ttype: S;', convert_cns_to_zss('[Statedef 1]\ntype = S\n'))
+
+    def test_only_the_first_variable_of_a_varset_is_kept(self):
+        for second in ('var(2) = 6', 'fvar(2) = 6', 'sysvar(2) = 6'):
+            with self.subTest(second=second):
+                result = convert_cns_to_zss(
+                    '[Statedef 1]\n[State 1, x]\ntype = VarSet\n'
+                    f'trigger1 = 1\nvar(1) = 5\n{second}\n', False
+                )
+
+                self.assertIn('varSet{v: 1; value: 5}', result)
 
     def test_map_assignment_becomes_map_and_value(self):
         source = (

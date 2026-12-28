@@ -210,6 +210,7 @@ In `format_controller_body`, if the CNS sets `ignorehitpause` on `explod`, `modi
 
 ## Regressions
 
+- Two variables of different types in one VarSet (`var(1)` + `fvar(2)`) keep the first, like two of the same type; ZSS refuses to load with both. Ikemen's CNS doesn't guarantee which one it sets.
 - Attributes on negative states and `+1` are removed with a warning; newer Ikemen builds refuse to load a ZSS that has them.
 - Empty parameters and StateDef attributes the engine skips are removed with a warning instead of producing `y: `, which ZSS refuses to load.
 - Lines are split with `split_lines()`, never `str.splitlines()`: the latter also breaks on byte 0x85 (`…` in Windows-1252), which turned the rest of a comment into code. Windows-1252 is tried before latin-1.

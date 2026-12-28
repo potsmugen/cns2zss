@@ -121,6 +121,12 @@ attr = S, NA
 guardflag =
 hitflag =
 
+[State 20, TwoVariables]
+type = VarSet
+trigger1 = Time = 0
+var(1) = 5 ; First variable
+fvar(2) = 6 ; Second variable
+
 [State 20, OutOfOrderTriggers]
 type = ChangeState
 trigger2 = B

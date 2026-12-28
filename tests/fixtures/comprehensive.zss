@@ -139,6 +139,17 @@ if Time = 5 {
 # EmptyFlagsAreValid
 HitDef{attr: S, NA; guardflag: ; hitflag: }
 
+# TwoVariables
+if Time = 0 {
+	# Second variable
+	varSet{
+		v: 1; # First variable
+		value: 5;
+		# WARNING: duplicate parameter: fv: 2
+		# WARNING: duplicate parameter: value: 6
+	}
+}
+
 # OutOfOrderTriggers
 if (A
 && D)

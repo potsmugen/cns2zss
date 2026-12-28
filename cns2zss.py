@@ -487,15 +487,21 @@ def parse_state_block(lines):
                         'sysfvar': 'sysfv',
                     }[var_type]
 
-                    if param_name in seen_params:
+                    # One variable per controller, whatever its type; keep the first
+                    if seen_params & {'v', 'fv', 'sysv', 'sysfv'}:
                         current_controller['duplicates'].extend([
                             (param_name, index_expr),
                             ('value', value_expr),
                         ])
-                    else:
-                        seen_params.update((param_name, 'value'))
-                        current_controller['params'][param_name] = index_expr
-                        current_controller['params']['value'] = value_expr
+
+                        if line_comment:
+                            current_controller['pure_comments'].append(line_comment)
+
+                        continue
+
+                    seen_params.update((param_name, 'value'))
+                    current_controller['params'][param_name] = index_expr
+                    current_controller['params']['value'] = value_expr
 
                     if line_comment:
                         current_controller['param_comments'][param_name] = (
