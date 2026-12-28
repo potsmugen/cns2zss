@@ -3,10 +3,11 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from cns2zss import convert_cns_to_zss
 from cns2zss_gui import CNS2ZSSApp
 
 
@@ -163,7 +164,36 @@ class CNS2ZSSGuiTest(unittest.TestCase):
                 app._convert_worker([path], False)
 
         self.assertEqual(convert.call_args.args[:2], ('input', False))
-        app.log.assert_any_call('  WARNING: State 1: something')
+        app.log.assert_any_call('  WARNING: State 1: something', None)
+
+    def test_log_merges_repeated_warnings_and_marks_manual_fixes(self):
+        # Real converter output, so a change in its wording fails here
+        warnings = []
+        convert_cns_to_zss(
+            '[Command]\n[Command]\n[Statedef 1]\n'
+            '[State 1, A]\ntype = Null\ntrigger1 = var(1) := 1\n'
+            '[State 1, B]\ntrigger1 = 1\n'
+            '[State 1, C]\ntype = Null\n'
+            '[State 1, D]\ntype = Null\ntrigger1 =\n',
+            True,
+            warnings,
+        )
+        app = CNS2ZSSApp.__new__(CNS2ZSSApp)
+        app.log = Mock()
+
+        app._log_warnings(warnings)
+
+        rejects = 'the engine rejects this controller'
+        self.assertEqual(app.log.call_args_list, [
+            call('  6 warnings, 4 need manual fixing', 'manual_fix'),
+            call('  WARNING: Removed [Command] section (x2)', None),
+            call('  WARNING: State 1 [A]: assignment operator `:=` found. '
+                 'Manual adjustment required.', 'manual_fix'),
+            call(f'  WARNING: State 1 [B]: no type; {rejects}', 'manual_fix'),
+            call(f'  WARNING: State 1 [C]: no trigger1; {rejects}', 'manual_fix'),
+            call(f'  WARNING: State 1 [D]: trigger1 is empty; {rejects}',
+                 'manual_fix'),
+        ])
 
     def test_convert_selected_uses_the_only_file_when_none_selected(self):
         app = CNS2ZSSApp.__new__(CNS2ZSSApp)

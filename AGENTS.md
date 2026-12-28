@@ -173,6 +173,7 @@ In `format_controller_body`, if the CNS sets `ignorehitpause` on `explod`, `modi
 
 - One file list (name and folder columns; the row ID is the full path). "Convert selected" converts only selected (or the only file, if just one is listed and none is selected); "Convert all" converts all. Double-click opens an input in its OS-default application.
 - Conversion runs off the UI thread; the log reports converted, skipped, failed, and (when stopped) unstarted files. No completion popup.
+- The log is read-only. Identical warnings in a file are merged with a count (`(x158)`), in the GUI log only. Red = failed file, orange = needs manual fixing (`:=`, rejected controllers). `MANUAL_FIX_ENDINGS` matches the converter's wording; update both together.
 - "Stop" stops before the next file; the current file finishes and converted files stay. Closing during conversion asks to stop and waits for that file before exiting.
 - Overwrite confirmation: Yes / No / Cancel. Prompts are a main-thread pre-pass before the worker starts.
 - "Remove" and "Open folder" are greyed out until a file is selected. "Open folder" opens the OS file browser; the file picker accepts `*.cns *.cmd *.st`.

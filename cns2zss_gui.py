@@ -7,6 +7,7 @@ import sys
 import subprocess
 import threading
 import tkinter as tk
+from collections import Counter
 from tkinter import filedialog, font, messagebox, scrolledtext, ttk
 
 from cns2zss import (
@@ -33,6 +34,13 @@ def enable_sharp_text():
     except (ImportError, AttributeError, OSError):
         # Already set, or not supported by this Windows version
         pass
+
+
+# How the converter words the warnings that need fixing by hand
+MANUAL_FIX_ENDINGS = (
+    "Manual adjustment required.",
+    "the engine rejects this controller",
+)
 
 
 class Tooltip:
@@ -231,7 +239,15 @@ class CNS2ZSSApp:
         self.log_text = scrolledtext.ScrolledText(
             main,
             wrap=tk.WORD,
-            height=15
+            height=15,
+            state='disabled'
+        )
+        self.log_text.tag_configure("error", foreground="#c00000")
+        self.log_text.tag_configure("manual_fix", foreground="#b35900")
+        # Outside Windows, a read-only log needs this for Ctrl+C to work
+        self.log_text.bind(
+            "<Button-1>",
+            lambda event: self.log_text.focus_set()
         )
         self.log_text.grid(row=5, sticky='nsew', pady=(px(5), gap))
         # Only the log grows and shrinks with the window
@@ -302,7 +318,9 @@ class CNS2ZSSApp:
         self.update_file_buttons()
 
     def clear_log(self):
+        self.log_text.config(state='normal')
         self.log_text.delete(1.0, tk.END)
+        self.log_text.config(state='disabled')
 
     def open_input_file(self, event):
         """Open the double-clicked input file with its default application."""
@@ -345,13 +363,35 @@ class CNS2ZSSApp:
 
         self._open_with_default_app(folder, "folder")
 
-    def log(self, msg):
+    def log(self, msg, tag=None):
         # Schedule on main thread so it's safe to call from worker threads
-        self.root.after(0, self._log_impl, msg)
+        self.root.after(0, self._log_impl, msg, tag)
 
-    def _log_impl(self, msg):
-        self.log_text.insert(tk.END, msg + "\n")
+    def _log_impl(self, msg, tag):
+        self.log_text.config(state='normal')
+        self.log_text.insert(tk.END, msg + "\n", tag or ())
+        self.log_text.config(state='disabled')
         self.log_text.see(tk.END)
+
+    def _log_warnings(self, warnings):
+        """Log a file's warnings, with identical ones merged into one line."""
+        if not warnings:
+            return
+
+        total = len(warnings)
+        manual = sum(w.endswith(MANUAL_FIX_ENDINGS) for w in warnings)
+        summary = f"  {total} warning{'s' if total > 1 else ''}"
+        if manual:
+            summary += f", {manual} need{'s' if manual == 1 else ''} manual fixing"
+        self.log(summary, "manual_fix" if manual else None)
+
+        for warning, count in Counter(warnings).items():
+            repeats = f" (x{count})" if count > 1 else ""
+            needs_fix = warning.endswith(MANUAL_FIX_ENDINGS)
+            self.log(
+                f"  WARNING: {warning}{repeats}",
+                "manual_fix" if needs_fix else None
+            )
 
     def convert_files(self, use_selection):
         if self.conversion_active:
@@ -480,12 +520,11 @@ class CNS2ZSSApp:
                     write_file_atomically(outpath, zss_data)
                     self.log(f"  -> Saved: {outpath}")
 
-                    for warning in warnings:
-                        self.log(f"  WARNING: {warning}")
+                    self._log_warnings(warnings)
                     converted += 1
 
             except Exception as error:
-                self.log(f"  ERROR: {error}")
+                self.log(f"  ERROR: {error}", "error")
                 failed += 1
 
         # Hand control back to the main thread for UI updates
