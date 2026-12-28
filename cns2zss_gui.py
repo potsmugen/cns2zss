@@ -332,6 +332,11 @@ class CNS2ZSSApp:
             parent=self.root
         )
         if close_after_cancel:
+            # The batch may have ended while the prompt was open
+            if not self.conversion_active:
+                self.root.destroy()
+                return
+
             self.close_when_done = True
             self.cancel_conversion()
 

@@ -121,6 +121,25 @@ class CNS2ZSSGuiTest(unittest.TestCase):
 
         app.root.destroy.assert_called_once_with()
 
+    def test_close_works_if_batch_ends_while_the_prompt_is_open(self):
+        app = CNS2ZSSApp.__new__(CNS2ZSSApp)
+        app.conversion_active = True
+        app.close_when_done = False
+        app.root = Mock()
+
+        def finish_batch_then_answer_yes(*args, **kwargs):
+            app.conversion_active = False
+            return True
+
+        with patch(
+            'cns2zss_gui.messagebox.askyesno',
+            side_effect=finish_batch_then_answer_yes
+        ):
+            app.on_close()
+
+        app.root.destroy.assert_called_once_with()
+        self.assertFalse(app.close_when_done)
+
     def test_worker_passes_keep_warnings_to_converter(self):
         app = CNS2ZSSApp.__new__(CNS2ZSSApp)
         app.cancel_event = threading.Event()

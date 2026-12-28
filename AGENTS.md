@@ -212,6 +212,7 @@ In `format_controller_body`, if the CNS sets `ignorehitpause` on `explod`, `modi
 
 ## Regressions
 
+- Answering Yes to the GUI close prompt closes the app even if the batch ended while the prompt was open; before, it closed after the next batch.
 - Lines with text between the name and `=` are read like the engine does instead of vanishing; lines the engine skips get a warning.
 - Stray lines before the first section become warnings instead of being copied as they are; the engine skips them, but ZSS refuses to load with them.
 - Two variables of different types in one VarSet (`var(1)` + `fvar(2)`) keep the first, like two of the same type; ZSS refuses to load with both. Ikemen's CNS doesn't guarantee which one it sets.
