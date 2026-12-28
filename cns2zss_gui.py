@@ -104,6 +104,10 @@ class CNS2ZSSApp:
         self.file_list.column("folder", width=px(400), minwidth=px(80))
         self.file_list.grid(row=0, column=0, sticky='ew')
         self.file_list.bind("<Double-Button-1>", self.open_input_file)
+        self.file_list.bind(
+            "<<TreeviewSelect>>",
+            lambda event: self.update_file_buttons()
+        )
 
         list_scrollbar = ttk.Scrollbar(list_frame, command=self.file_list.yview)
         list_scrollbar.grid(row=0, column=1, sticky='ns')
@@ -112,9 +116,18 @@ class CNS2ZSSApp:
         file_buttons = ttk.Frame(main)
         file_buttons.grid(row=2, sticky='w')
         add_button(file_buttons, "Add files...", self.add_files)
-        add_button(file_buttons, "Remove", self.remove_selected)
+        self.remove_btn = add_button(
+            file_buttons,
+            "Remove",
+            self.remove_selected
+        )
         add_button(file_buttons, "Clear list", self.clear_all)
-        add_button(file_buttons, "Open folder", self.open_location)
+        self.open_folder_btn = add_button(
+            file_buttons,
+            "Open folder",
+            self.open_location
+        )
+        self.update_file_buttons()
 
         # "Remove" drops warnings and code the engine ignores; `:=` warnings stay.
         option_frame = ttk.Frame(main)
@@ -193,11 +206,20 @@ class CNS2ZSSApp:
                     "", tk.END, iid=path, values=(name, folder)
                 )
 
+    def update_file_buttons(self):
+        """Grey out the buttons that need a selected file."""
+        state = 'normal' if self.file_list.selection() else 'disabled'
+        self.remove_btn.config(state=state)
+        self.open_folder_btn.config(state=state)
+
     def remove_selected(self):
         self.file_list.delete(*self.file_list.selection())
+        # Some Tk versions don't report a selection change when rows are deleted
+        self.update_file_buttons()
 
     def clear_all(self):
         self.file_list.delete(*self.file_list.get_children())
+        self.update_file_buttons()
 
     def clear_log(self):
         self.log_text.delete(1.0, tk.END)
@@ -231,16 +253,7 @@ class CNS2ZSSApp:
 
     def open_location(self):
         """Open the OS file browser at the folder of the selected file."""
-        selection = self.file_list.selection()
-
-        if not selection:
-            messagebox.showwarning(
-                "No selection",
-                "Please select a file first."
-            )
-            return
-
-        filepath = selection[0]
+        filepath = self.file_list.selection()[0]
         folder = os.path.dirname(os.path.abspath(filepath))
 
         if not os.path.exists(folder):

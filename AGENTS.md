@@ -175,7 +175,7 @@ In `format_controller_body`, if the CNS sets `ignorehitpause` on `explod`, `modi
 - Conversion runs off the UI thread; the log reports converted, skipped, failed, and (when stopped) unstarted files. No completion popup.
 - "Stop" stops before the next file; the current file finishes and converted files stay. Closing during conversion asks to stop and waits for that file before exiting.
 - Overwrite confirmation: Yes / No / Cancel. Prompts are a main-thread pre-pass before the worker starts.
-- "Open folder" opens the OS file browser; the file picker accepts `*.cns *.cmd *.st`.
+- "Remove" and "Open folder" are greyed out until a file is selected. "Open folder" opens the OS file browser; the file picker accepts `*.cns *.cmd *.st`.
 - Layout and labels follow Microsoft's Win32 UX guide: sentence case, main actions bottom right, other buttons below their control, "..." when more input is needed. Only the log's height changes with the window.
 - `enable_sharp_text()` must run before `tk.Tk()`. It turns off Windows' stretching, so pixel sizes must go through `px()`.
 - Window title is "CNS to ZSS Converter". The same icon artwork is in `assets/icon.png` (macOS/Linux) and `assets/icon.ico` (Windows and executable packaging). Source runs on Windows, macOS, Linux, while the pre-built executable is Windows only.

@@ -187,6 +187,20 @@ class CNS2ZSSGuiTest(unittest.TestCase):
         warning.assert_not_called()
         self.assertEqual(thread.call_args.kwargs['args'], (['only.cns'], True))
 
+    def test_file_buttons_need_a_selected_file(self):
+        for selection, state in ((('a.cns',), 'normal'), ((), 'disabled')):
+            with self.subTest(selection=selection):
+                app = CNS2ZSSApp.__new__(CNS2ZSSApp)
+                app.file_list = Mock()
+                app.file_list.selection.return_value = selection
+                app.remove_btn = Mock()
+                app.open_folder_btn = Mock()
+
+                app.update_file_buttons()
+
+                app.remove_btn.config.assert_called_once_with(state=state)
+                app.open_folder_btn.config.assert_called_once_with(state=state)
+
     def test_incorrect_code_dropdown_sets_keep_warnings(self):
         for choice, keep in (('Comment out', True), ('Remove', False)):
             with self.subTest(choice=choice):
