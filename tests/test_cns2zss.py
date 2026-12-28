@@ -78,6 +78,9 @@ class CNS2ZSSTest(unittest.TestCase):
             'State 20 [EmptyParameter]: empty parameter ignored by the engine: y',
             'State 20 [TwoVariables]: duplicate parameter: fv: 2',
             'State 20 [TwoVariables]: duplicate parameter: value: 6',
+            'State 20 [SloppyLines]: trigger ignored by the engine '
+            '(invalid trigger name): Time = 5',
+            'State 20 [SloppyLines]: line ignored by the engine: z 5',
             'Duplicate state 20 removed',
             'State +1: attribute ignored by the engine in negative states: type: S',
             'Removed [Data] section',
@@ -415,6 +418,28 @@ class CNS2ZSSTest(unittest.TestCase):
         ))
         self.assertNotIn('author', convert_cns_to_zss(source, False))
         self.assertIn('# Banner\n', convert_cns_to_zss(source, False))
+
+    def test_sloppy_lines_are_read_like_the_engine(self):
+        def convert(line, attribute=''):
+            return convert_cns_to_zss(
+                f'[Statedef 1]\n{attribute}\n[State 1, x]\ntype = VelSet\n{line}\n'
+            )
+
+        self.assertIn('VelSet{x: 3}', convert('trigger1 = 1\nx y = 3'))
+        self.assertIn('if 5 {', convert('trigger1 Time = 5'))
+        self.assertIn('{v: 1; value: 3}', convert('trigger1 = 1\nvar(1) y = 3'))
+        self.assertIn('if Time = 5 {', convert('trigger1 = Time = 5'))
+
+        for line in ('x 5', 'foo-bar = 3'):
+            with self.subTest(line=line):
+                self.assertIn(
+                    f'# WARNING: line ignored by the engine: {line}\n',
+                    convert(f'trigger1 = 1\n{line}'),
+                )
+
+        result = convert('trigger1 = 1', attribute='type S ; note\nctrl x = 1')
+        self.assertIn('[StateDef 1;\n\tctrl: 1;\n]', result)
+        self.assertIn('line ignored by the engine: type S\n#note\n', result)
 
     def test_map_assignment_becomes_map_and_value(self):
         source = (

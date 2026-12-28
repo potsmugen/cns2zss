@@ -18,6 +18,7 @@ Sources: MUGEN 1.1 CNS doc and Ikemen GO `src/compiler.go`. Put reference docs i
 - Controllers run top to bottom; each checks its triggers when reached, so earlier controllers' effects are visible to later triggers.
 - Same trigger number = AND; different numbers = OR; `triggerall` is ANDed with everything.
 - Trigger numbers must be contiguous from 1. Checking stops at the first gap: `trigger4` without `trigger3` is ignored (Ikemen warns).
+- Only the first word before `=` counts: `x y = 3` is `x = 3`, `trigger 1 = A` is the invalid name `trigger`. Lines without `=` are skipped.
 - `trigger1` is mandatory, even with `triggerall` (Ikemen: "Missing trigger1").
 - A header without the closing `]` (`[State -2, x`) makes Ikemen skip that controller ("State header not closed"); it resumes at the next proper header.
 - Controller headers must start with exactly `[State ` (space). `[State]`, `[State,x]`, `[ State 200]` end the state: the engine ignores everything after them until the next `[Statedef]`.
@@ -211,6 +212,7 @@ In `format_controller_body`, if the CNS sets `ignorehitpause` on `explod`, `modi
 
 ## Regressions
 
+- Lines with text between the name and `=` are read like the engine does instead of vanishing; lines the engine skips get a warning.
 - Stray lines before the first section become warnings instead of being copied as they are; the engine skips them, but ZSS refuses to load with them.
 - Two variables of different types in one VarSet (`var(1)` + `fvar(2)`) keep the first, like two of the same type; ZSS refuses to load with both. Ikemen's CNS doesn't guarantee which one it sets.
 - Attributes on negative states and `+1` are removed with a warning; newer Ikemen builds refuse to load a ZSS that has them.

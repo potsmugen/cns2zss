@@ -151,6 +151,12 @@ if Time = 0 {
 	}
 }
 
+# SloppyLines
+# Line without equals
+# WARNING: trigger ignored by the engine (invalid trigger name): Time = 5
+# WARNING: line ignored by the engine: z 5
+VelSet{x: 3}
+
 # OutOfOrderTriggers
 if (A
 && D)

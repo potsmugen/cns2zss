@@ -201,6 +201,16 @@ def parse_map_assignment(line: str) -> tuple[str, str] | None:
     return '"' + match.group(1).strip('"') + '"', match.group(2).strip()
 
 
+def drop_text_before_equals(line: str) -> str:
+    """Like the engine, use only the first word before `=`: `x y = 3` is `x = 3`."""
+    return re.sub(
+        r'^([\w.]+|(?:var|fvar|sysvar|sysfvar|map)\s*\([^()]*\))\s+[^=(:]+=',
+        r'\1 =',
+        line,
+        flags=re.IGNORECASE,
+    )
+
+
 def is_controller_header(line: str) -> bool:
     """Return whether a line is a [State ...] controller header."""
     return bool(re.match(
@@ -404,6 +414,8 @@ def parse_state_block(lines):
                         pending_comments.append(line_comment.strip())
                     continue
 
+                clean_line = drop_text_before_equals(clean_line)
+
                 # Comments between two parameters stay there; others go on top.
                 if pending_comments:
                     params = current_controller['params']
@@ -516,6 +528,15 @@ def parse_state_block(lines):
                 )
 
                 if not parameter_match:
+                    # `:=` lines already have their own warning
+                    if ':=' not in clean_line:
+                        current_controller['trigger_warnings'].append(
+                            f'# WARNING: line ignored by the engine: {clean_line}'
+                        )
+
+                    if line_comment:
+                        current_controller['pure_comments'].append(line_comment)
+
                     continue
 
                 parameter = parameter_match.group(1).lower()
@@ -591,7 +612,9 @@ def parse_state_block(lines):
             continue
 
         if current_controller is None:
-            attribute_match = re.match(r'(\w+)\s*=\s*(.*)', stripped)
+            attribute_match = re.match(
+                r'(\w+)\s*=\s*(.*)', drop_text_before_equals(stripped)
+            )
 
             if attribute_match:
                 attribute = attribute_match.group(1).lower()
@@ -608,6 +631,13 @@ def parse_state_block(lines):
                     line_comment = get_comment_for_line(raw_line)
                     if line_comment:
                         state['attr_comments'][attribute] = line_comment
+            else:
+                state['attr_warnings'].append(
+                    f'# WARNING: line ignored by the engine: {stripped}'
+                )
+
+                if comment and comment.strip():
+                    state['pure_comments'].append('#' + comment.strip())
 
         index += 1
 
