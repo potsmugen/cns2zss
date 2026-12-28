@@ -118,6 +118,16 @@ ignorehitpause {
 # ExplodNoIgnoreHitPause
 Explod{ignorehitpause: 0; anim: 10}
 
+# PersistentOver128
+if Time >= 10 {
+	PowerAdd{value: -5}
+}
+
+# EmptyFlags
+persistent(0) if Time = 5 {
+	VelSet{x: 2}
+}
+
 # OutOfOrderTriggers
 if (A
 && D)

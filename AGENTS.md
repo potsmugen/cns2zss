@@ -23,6 +23,7 @@ Sources: MUGEN 1.1 CNS doc and Ikemen GO `src/compiler.go`. Put reference docs i
 - Controller headers must start with exactly `[State ` (space). `[State]`, `[State,x]`, `[ State 200]` end the state: the engine ignores everything after them until the next `[Statedef]`.
 - A trigger number whose value is constant `1` is always true; constant `0` is never true.
 - `persistent`: default 1; 0 = once per state entry; N = every Nth time the full condition (triggeralls + triggers) passes. Ignored in negative states and `+1` (Ikemen stores `+1` as -10).
+- `persistent` over 128 counts as 1 in CNS (Ikemen), but not in ZSS. Empty `persistent =` counts as 0; empty `ignorehitpause =` counts as not set.
 - `ignorehitpause`: default 0. `persistent` and `ignorehitpause` can't be expressions.
 - Duplicate parameters, including `type`/`persistent`/`ignorehitpause`: first wins, later ones are ignored. Repeated triggers aren't duplicates (that's AND).
 - `var()`, `fvar()`, `sysvar()`, `sysfvar()` and `map()` are valid parameter names. VarSet also takes `v`/`fv`/`sysv`/`sysfv` + `value`; one variable per controller.
@@ -206,6 +207,7 @@ In `format_controller_body`, if the CNS sets `ignorehitpause` on `explod`, `modi
 
 ## Regressions
 
+- `persistent` over 128 is dropped (ZSS would fire every Nth time), and empty `persistent =` / `ignorehitpause =` no longer produce `persistent()` / a set flag.
 - `ignorehitpause = 0` on explod/modifyexplod/afterimage is kept as a parameter instead of dropped (the engine's default there isn't 0).
 - `(A) = (B)` and `(A) || (B)` no longer lose their first and last parentheses; the first broke the ZSS, the second lost its grouping when joined with `&&`.
 - Controllers with an unclosed `[State` header were silently dropped; now kept as comments with a warning, like the engine ignores them.

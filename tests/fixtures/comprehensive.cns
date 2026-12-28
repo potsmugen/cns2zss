@@ -94,6 +94,19 @@ trigger1 = 1
 anim = 10
 ignorehitpause = 0
 
+[State 20, PersistentOver128]
+type = PowerAdd
+trigger1 = Time >= 10
+persistent = 255
+value = -5
+
+[State 20, EmptyFlags]
+type = VelSet
+trigger1 = Time = 5
+persistent =
+ignorehitpause =
+x = 2
+
 [State 20, OutOfOrderTriggers]
 type = ChangeState
 trigger2 = B

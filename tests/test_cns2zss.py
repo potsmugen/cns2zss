@@ -308,6 +308,27 @@ class CNS2ZSSTest(unittest.TestCase):
         )
         self.assertNotIn('ignorehitpause', result)
 
+    def test_persistent_and_ignorehitpause_are_read_like_the_engine(self):
+        def convert(line, name='VelSet'):
+            return convert_cns_to_zss(
+                f'[Statedef 1]\n[State 1, x]\ntype = {name}\n'
+                f'trigger1 = A\n{line}\nx = 1\n'
+            )
+
+        for line, expected in (
+            ('persistent = 128', '\npersistent(128) if A {'),
+            ('persistent = 129', '\nif A {'),
+            ('persistent =', '\npersistent(0) if A {'),
+            ('ignorehitpause = 1', '\nignorehitpause if A {'),
+            ('ignorehitpause =', '\nif A {'),
+        ):
+            with self.subTest(line=line):
+                self.assertIn(expected, convert(line))
+
+        self.assertNotIn(
+            'ignorehitpause', convert('ignorehitpause =', 'ModifyExplod')
+        )
+
     def test_map_assignment_becomes_map_and_value(self):
         source = (
             '[Statedef 200]\n[State 200, x]\ntype = MapSet\n'

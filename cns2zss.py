@@ -141,6 +141,12 @@ def is_always_true(condition: str) -> bool:
     return condition == '1'
 
 
+def read_flag_number(value: str) -> int:
+    """Read persistent/ignorehitpause like the engine: leading number, else 0."""
+    match = re.match(r'[+-]?\d+', value)
+    return int(match.group()) if match else 0
+
+
 def parse_varset_assignment(line: str) -> tuple[str, str, str] | None:
     """Parse var(), fvar(), sysvar(), or sysfvar() assignment syntax."""
     match = re.match(
@@ -465,9 +471,18 @@ def parse_state_block(lines):
                     seen_params.add(parameter)
 
                     if parameter == 'persistent':
-                        current_controller['persistent'] = value
+                        number = read_flag_number(value)
+
+                        # Ikemen treats anything over 128 as 1 in CNS, but not in ZSS
+                        current_controller['persistent'] = (
+                            None if number > 128 else str(number)
+                        )
                     elif parameter == 'ignorehitpause':
-                        current_controller['ignorehitpause'] = value
+                        # An empty value counts as not set
+                        if value:
+                            current_controller['ignorehitpause'] = (
+                                '1' if read_flag_number(value) else '0'
+                            )
                     else:
                         value_lower = value.lower()
 
@@ -594,9 +609,7 @@ def format_controller_body(
             'afterimage',
         )
     ):
-        all_params.insert(
-            0, ('ignorehitpause', '0' if ignorehitpause_val == '0' else '1')
-        )
+        all_params.insert(0, ('ignorehitpause', ignorehitpause_val))
 
     if not all_params and not duplicates:
         return f'{controller_type}{{}}'
