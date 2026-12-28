@@ -84,7 +84,7 @@ Rule: anything that needs manual adjustment is never removed:
 
 Ordinary source comments are never affected.
 
-Every warning is always logged (GUI log, CLI output), kept in the file or not: pass a list as `warnings=` and the converter appends `State N [label]: text` messages to it. Those that need manual fixing (`needs_manual_fix()`) also get `(input line N, output line M)`: the `[State]` header in the CNS and the `# WARNING` comment in the ZSS.
+Every warning is always logged (GUI log, CLI output), kept in the file or not: pass a list as `warnings=` and the converter appends `State N [label]: text` messages to it. The `:=` ones (`needs_manual_fix()`) also get `(input line N, output line M)`: the `[State]` header in the CNS and the `# WARNING` comment in the ZSS.
 
 ## Generation philosophy
 
@@ -173,7 +173,7 @@ In `format_controller_body`, if the CNS sets `ignorehitpause` on `explod`, `modi
 
 - One file list (name and folder columns; the row ID is the full path). "Convert selected" converts only selected (or the only file, if just one is listed and none is selected); "Convert all" converts all. Double-click opens an input in its OS-default application.
 - Conversion runs off the UI thread; the log reports converted, skipped, failed, and (when stopped) unstarted files. No completion popup.
-- The log is read-only. Identical warnings in a file are merged with a count (`(x158)`), in the GUI log only. Red = failed file, orange = needs manual fixing (`:=`, rejected controllers). `MANUAL_FIX_ENDINGS` in `cns2zss.py` must match the wording of those warnings.
+- The log is read-only. Identical warnings in a file are merged with a count (`(x158)`), in the GUI log only. Red = failed file, orange = needs manual fixing (`:=` only; files with rejected controllers never loaded, so don't ask the user to fix them). `MANUAL_FIX_ENDING` in `cns2zss.py` must match the wording of the `:=` warnings.
 - "Stop" stops before the next file; the current file finishes and converted files stay. Closing during conversion asks to stop and waits for that file before exiting.
 - Overwrite confirmation: Yes / No / Cancel. Prompts are a main-thread pre-pass before the worker starts.
 - "Remove" and "Open folder" are greyed out until a file is selected. "Open folder" opens the OS file browser; the file picker accepts `*.cns *.cmd *.st`.

@@ -23,11 +23,8 @@ MAX_PARAMS_ON_LINE = 3
 # If one‑line controller body exceeds this length, split into multiple lines
 MAX_ONE_LINE_LEN = 100
 
-# Endings of the warnings that need fixing by hand
-MANUAL_FIX_ENDINGS = (
-    'Manual adjustment required.',
-    'the engine rejects this controller',
-)
+# Ending of the `:=` warnings, the only ones the user has to fix by hand
+MANUAL_FIX_ENDING = 'Manual adjustment required.'
 
 # Like Ikemen, only the first token counts: `[Statedef 200, Punch]` is state 200.
 STATEDEF_RE = re.compile(
@@ -861,7 +858,7 @@ def generate_zss_state(state, keep_warnings=True, warnings=None):
 
         message = f"{where}: {text.strip().removeprefix('# WARNING: ')}"
 
-        if message.endswith(MANUAL_FIX_ENDINGS):
+        if message.endswith(MANUAL_FIX_ENDING):
             message += f" (input line {controller['line']})"
 
         warnings.append(message)
@@ -1125,7 +1122,7 @@ def find_state_end(lines, index):
 
 def needs_manual_fix(warning: str) -> bool:
     """True if a logged warning is about something to fix by hand."""
-    return any(ending in warning for ending in MANUAL_FIX_ENDINGS)
+    return MANUAL_FIX_ENDING in warning
 
 
 def add_output_lines(warnings, start, zss):
@@ -1137,7 +1134,7 @@ def add_output_lines(warnings, start, zss):
     written = [
         number for number, line in enumerate(zss.split('\n'), 1)
         if line.strip().startswith('# WARNING: ')
-        and line.rstrip().endswith(MANUAL_FIX_ENDINGS)
+        and line.rstrip().endswith(MANUAL_FIX_ENDING)
     ]
 
     # A source comment can look like a warning; better no number than a wrong one

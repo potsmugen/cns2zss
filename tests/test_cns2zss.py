@@ -199,14 +199,15 @@ class CNS2ZSSTest(unittest.TestCase):
     def test_no_output_line_if_a_comment_looks_like_a_warning(self):
         warnings = []
         convert_cns_to_zss(
-            '; WARNING: no type; the engine rejects this controller\n'
-            '[Statedef 1]\n[State 1, a]\ntrigger1 = 1\n',
+            '; WARNING: Manual adjustment required.\n'
+            '[Statedef 1]\n[State 1, a]\ntype = Null\n'
+            'trigger1 = var(1) := 1\n',
             warnings=warnings,
         )
 
         self.assertEqual(warnings, [
-            'State 1 [a]: no type; the engine rejects this controller '
-            '(input line 3)',
+            'State 1 [a]: assignment operator `:=` found. '
+            'Manual adjustment required. (input line 3)',
         ])
 
     def test_invariant_removing_only_keeps_manual_fixes(self):
