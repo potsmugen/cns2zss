@@ -78,8 +78,8 @@ Sources: MUGEN 1.1 CNS doc and Ikemen GO `src/compiler.go`. Put reference docs i
 
 `keep_warnings` (default on; GUI "Incorrect code" dropdown set to "Remove" and CLI `--no-warnings` turn it off). Off drops the converter's warnings and the code the engine ignores anyway: removed-section notes, duplicate state/attribute/parameter warnings, ignored triggers (gap, invalid name), invalid `[State]` tails.
 
-Rule: anything that needs manual adjustment is never removed:
-- `:=` warnings and original blocks. An invalid `[State]` tail containing `:=` is kept whole.
+Never removed:
+- `:=` warnings and original blocks, since they need manual adjustment. An invalid `[State]` tail containing `:=` is kept whole.
 - Load errors: controllers the engine rejects (no `type`, empty trigger, no `trigger1`) make the character fail to load. Don't "fix" broken input by dropping them; always keep the warning.
 
 Ordinary source comments are never affected.
@@ -131,7 +131,7 @@ A state block runs from one `[Statedef]` to the next `[Statedef]` or non-state s
 
 ### Duplicate handling
 
-- **Duplicate controller parameters** (including `type`, `persistent`, `ignorehitpause`): Keep first occurrence, like the engine; add warning comment: `# WARNING: duplicate parameter: key: value`.
+- **Duplicate controller parameters** (including `type`, `persistent`, `ignorehitpause`): Keep first occurrence, like the engine; add warning comment: `# WARNING: duplicate parameter: key: value`. A comment on the duplicate line goes above the controller body.
 - **Duplicate StateDef attributes:** Keep first occurrence, like the engine; warning after the header: `# WARNING: duplicate attribute: key: value`.
 - **Duplicate state definitions:** Skip later occurrences with warning: `# WARNING: Duplicate state X removed`. Only the state itself is skipped (`find_state_end()`, same bounds as a normal state); following sections and trailing comments are processed normally. `+1` and `1` are distinct (`+1` is kept as a string, other numbers as ints).
 
@@ -229,11 +229,16 @@ Only fixes not described elsewhere in this file; the tests cover all of them. Do
 - Negative and unsigned integer state numbers are supported; literal `+1` is the only accepted plus-prefixed value and remains distinct from `1`.
 - CLI and GUI output writes use a sibling temporary file and atomic replace, preserving an existing output if writing fails.
 
+## To do
+
+- The `[Statedef]` header comment is printed after the duplicate-attribute warning instead of before it.
+
 ## Parked / don't do unless asked
 
 - `else` block conversion — semantic analysis required.
 - ZSS‑to‑CNS conversion — not the purpose.
 - GUI tabs for different file types — keep one window.
+- GUI keyboard shortcuts, progress bar (conversion takes under a second), remembering the last folder, dark mode, drag and drop, clicking a warning to open the file at that line.
 - Shipped pip dependencies — stdlib only.
 - Full expression evaluation — pass through unchanged.
 - `parentvar`/`parentfvar` as variable types — use `var`/`fvar` for assignment; parent controller type handles namespace.

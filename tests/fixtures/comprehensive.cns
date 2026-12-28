@@ -58,7 +58,7 @@ value = 3
 type = DisplayToClipboard
 trigger1 = 1
 text = "first"
-text = "second"
+text = "second" ; Duplicate comment
 
 [State 10, AssignmentInParameter]
 type = DisplayToClipboard

@@ -729,6 +729,25 @@ class CNS2ZSSTest(unittest.TestCase):
             convert_cns_to_zss(source),
         )
 
+    def test_comments_on_duplicate_lines_are_kept(self):
+        for first, second in (
+            ('x = 1', 'x = 2'),
+            ('type = PosAdd', 'type = VelSet'),
+            ('persistent = 0', 'persistent = 2'),
+            ('map(a) = 1', 'map(b) = 2'),
+        ):
+            source = (
+                '[Statedef 200]\n[State 200, a]\ntrigger1 = A\n'
+                f'{first} ; one\n{second} ; two\n'
+                + ('' if 'type' in first else 'type = Null\n')
+            )
+
+            for keep in (True, False):
+                with self.subTest(second=second, keep=keep):
+                    output = convert_cns_to_zss(source, keep)
+                    self.assertEqual(output.count('# one'), 1)
+                    self.assertEqual(output.count('# two'), 1)
+
     def test_warnings_are_collected_even_when_removed(self):
         source = (
             '[Data]\nlife = 1\n'

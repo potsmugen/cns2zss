@@ -68,6 +68,7 @@ parentVarAdd{
 }
 
 # DuplicateParameter
+# Duplicate comment
 DisplayToClipboard{
 	text: "first";
 	# WARNING: duplicate parameter: text: "second"

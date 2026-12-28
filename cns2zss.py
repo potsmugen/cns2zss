@@ -486,13 +486,18 @@ def parse_state_block(lines, first_line=1):
                             ('map', map_name),
                             ('value', value_expr),
                         ])
+
+                        if line_comment:
+                            current_controller['pure_comments'].append(line_comment)
                     else:
                         seen_params.update(('map', 'value'))
                         current_controller['params']['map'] = map_name
                         current_controller['params']['value'] = value_expr
 
-                    if line_comment:
-                        current_controller['param_comments']['map'] = line_comment
+                        if line_comment:
+                            current_controller['param_comments']['map'] = (
+                                line_comment
+                            )
 
                     continue
 
@@ -550,12 +555,12 @@ def parse_state_block(lines, first_line=1):
                 parameter = parameter_match.group(1).lower()
                 value = parameter_match.group(2).strip()
 
-                # The engine keeps the first type/persistent/ignorehitpause.
-                if (
-                    parameter in ('persistent', 'ignorehitpause', 'type')
-                    and parameter in seen_params
-                ):
+                # The engine keeps the first of each, including type/persistent.
+                if parameter in seen_params:
                     current_controller['duplicates'].append((parameter, value))
+
+                    if line_comment:
+                        current_controller['pure_comments'].append(line_comment)
                 elif parameter in ('persistent', 'ignorehitpause', 'type'):
                     seen_params.add(parameter)
 
@@ -592,10 +597,6 @@ def parse_state_block(lines, first_line=1):
                             line_comment
                         )
 
-                elif parameter in seen_params:
-                    current_controller['duplicates'].append(
-                        (parameter, value)
-                    )
                 else:
                     seen_params.add(parameter)
                     current_controller['params'][parameter] = map_enum_value(
