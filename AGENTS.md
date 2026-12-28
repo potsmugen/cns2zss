@@ -167,7 +167,7 @@ In `format_controller_body`, if the CNS sets `ignorehitpause` on `explod`, `modi
 - **State header:** `[StateDef N;` on its own line, attributes indented, `]` on its own line. If no attributes, `[StateDef N]` (no semicolon).
 - **Pure comments:** Immediately after `[StateDef ...]` block, no blank line; blank line added if controllers follow.
 - **Controllers:** Each block separated by a blank line; body indented one level per enclosing `if` / modifier block. Continuation lines of a nested `if` condition are indented with it.
-- **Encoding:** Output is always written as UTF‑8 (Ikemen is encoding‑agnostic on read; decoding→re‑encoding is lossless).
+- **Encoding:** Output is always written as UTF‑8. Input is tried as UTF‑8, Shift-JIS, cp932, Windows-1252, then latin-1. Known limit: a Western file whose accents all happen to be valid Shift-JIS is misread (`ação` → `a鈬o`). Left as is on purpose; guessing could break real Japanese files.
 
 ## GUI behavior
 
@@ -212,58 +212,18 @@ In `format_controller_body`, if the CNS sets `ignorehitpause` on `explod`, `modi
 
 ## Regressions
 
+Only fixes not described elsewhere in this file; the tests cover all of them. Don't add a line here if a section above already states the rule.
+
 - Answering Yes to the GUI close prompt closes the app even if the batch ended while the prompt was open; before, it closed after the next batch.
-- Lines with text between the name and `=` are read like the engine does instead of vanishing; lines the engine skips get a warning.
 - Stray lines before the first section become warnings instead of being copied as they are; the engine skips them, but ZSS refuses to load with them.
 - Two variables of different types in one VarSet (`var(1)` + `fvar(2)`) keep the first, like two of the same type; ZSS refuses to load with both. Ikemen's CNS doesn't guarantee which one it sets.
 - Attributes on negative states and `+1` are removed with a warning; newer Ikemen builds refuse to load a ZSS that has them.
-- Empty parameters and StateDef attributes the engine skips are removed with a warning instead of producing `y: `, which ZSS refuses to load.
 - Lines are split with `split_lines()`, never `str.splitlines()`: the latter also breaks on byte 0x85 (`…` in Windows-1252), which turned the rest of a comment into code. Windows-1252 is tried before latin-1.
-- `persistent` over 128 is dropped (ZSS would fire every Nth time), and empty `persistent =` / `ignorehitpause =` no longer produce `persistent()` / a set flag.
-- `ignorehitpause = 0` on explod/modifyexplod/afterimage is kept as a parameter instead of dropped (the engine's default there isn't 0).
 - `(A) = (B)` and `(A) || (B)` no longer lose their first and last parentheses; the first broke the ZSS, the second lost its grouping when joined with `&&`.
-- Controllers with an unclosed `[State` header were silently dropped; now kept as comments with a warning, like the engine ignores them.
-- Comments above a `[State]` header go above the controller's label, not inside its `if` (e.g. KFM's banners in `kfm.cmd`).
-- Comments before a `[State]` header went to the previous controller, and a controller's closing comments left the state; a blank line now decides which side they belong to.
-- Warnings are printed to the GUI log and CLI output, whether kept in the file or removed.
-- Comments between parameters (e.g. a commented-out parameter) stay in place instead of moving above the controller.
-- New `keep_warnings` option (GUI checkbox, `--no-warnings`); `:=` warnings are never dropped.
-- Invalid `[State]` headers no longer silently drop one controller while converting the ones after it; the rest of the state is kept as comments with a warning, like the engine ignores it.
-- Removing a duplicate state no longer swallows the sections and comments after it.
-- An empty trigger (`trigger1 =`) no longer produces `if  {`; the controller is kept as comments with a warning.
-- Comments after the last line of a removed section (e.g. banners before the next state) are kept instead of removed with it.
-- `persistent` with triggerall + numbered triggers is on the inner `if`; on the outer one it was consumed when only the triggeralls passed.
-- Continuation lines (`|| ...`, `&& ...`) of nested `if` conditions are indented, matching the README example.
-- Controllers without `type` are kept as commented-out CNS with a warning instead of vanishing.
-- Duplicate StateDef attributes keep the first value like the engine, instead of the last.
-- `trigger =` and `trigger0 =` are no longer converted (as trigger1 / an OR term); the engine ignores them, so they become warnings.
-- Comments on `[Statedef]` headers, `[State]` headers and trigger lines are kept instead of dropped.
-- `[Statedef 200, Punch]` and `[Statedef const(Name)]` are converted instead of removed as unknown sections.
 - Controllers without `trigger1` get a warning (the engine rejects them).
 - `word (` → `word(` tidying no longer touches string literals (it renamed commands like `"a (b)"`).
-- Duplicate `type`/`persistent`/`ignorehitpause` keep the first value like the engine, instead of the last.
-- `map(name) = value` parameters are converted instead of silently dropped.
-- Terms containing `^^` are wrapped in parentheses; `A ^^ B && C` means `A ^^ (B && C)`.
-- Triggers after a gap in numbering are no longer converted (the engine ignores them); they become warnings.
-- Controllers with identical triggers are no longer merged into one block (an earlier controller's effect could no longer stop a later one).
-- `parentvaradd`/`parentvarset` keep their names instead of becoming `varAdd`/`varSet`.
-- `:=` now detected in parameters as well as triggers (fixed).
-- No more double parentheses around OR‑chain terms (fixed).
-- Standalone comments between states are preserved (fixed).
 - Negative and unsigned integer state numbers are supported; literal `+1` is the only accepted plus-prefixed value and remains distinct from `1`.
-- Pure comments inside states are preserved and output after the state block (fixed).
-- Duplicate state definitions are skipped with a warning (fixed).
-- `ignorehitpause` is correctly inserted for explod/modifyexplod/afterimage when set.
-- `<...>` comments no longer terminate state blocks (they are ordinary comments).
-- Empty `;` comment lines no longer emit a stray `#`.
-- Files with zero `[Statedef]` return untouched via the `(NO_STATEDDEF)` sentinel.
-- Output is always UTF‑8, not the source file's detected encoding.
 - CLI and GUI output writes use a sibling temporary file and atomic replace, preserving an existing output if writing fails.
-- GUI conversion runs in a worker thread; overwrite prompts are a main‑thread pre‑pass.
-- `open_location` is cross‑platform (`os.startfile` / `open` / `xdg-open`).
-- `persistent` is stripped from negative states and `+1` (ZSS compile error).
-- `OrderedDict` removed; plain `dict` used everywhere (insertion order preserved on Python 3.7+).
-- `trigger2 = 1` in an OR is kept as `|| 1` instead of being dropped; `1` is only removed from AND groups.
 
 ## Parked / don't do unless asked
 
