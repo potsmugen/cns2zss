@@ -75,6 +75,7 @@ class CNS2ZSSTest(unittest.TestCase):
             'Manual adjustment required.',
             'State 20 [EmptyParameter]: empty parameter ignored by the engine: y',
             'Duplicate state 20 removed',
+            'State +1: attribute ignored by the engine in negative states: type: S',
             'Removed [Data] section',
             'State 200: duplicate attribute: type: A',
             'State 200 [Gap]: trigger ignored by the engine (invalid trigger name): C',
@@ -91,6 +92,8 @@ class CNS2ZSSTest(unittest.TestCase):
             'the engine ignores this controller',
             'State 200: invalid [State] header; '
             'the engine ignores the rest of this state',
+            'State -2: attribute ignored by the engine in negative states: type: S',
+            'State -2: attribute ignored by the engine in negative states: ctrl: 1',
             'Duplicate state 200 removed',
             'Removed [Remap] section',
         ])
@@ -197,7 +200,7 @@ class CNS2ZSSTest(unittest.TestCase):
 
         output = convert_cns_to_zss(source)
 
-        self.assertEqual(output.count('[StateDef +1;'), 1)
+        self.assertEqual(output.count('[StateDef +1]'), 1)
         self.assertEqual(output.count('[StateDef 1;'), 1)
         self.assertIn('# WARNING: Duplicate state +1 removed', output)
 
@@ -375,6 +378,18 @@ class CNS2ZSSTest(unittest.TestCase):
         result = convert('VelSet', 'x = 1', attribute='ctrl =\nsprpriority = 1')
         self.assertIn('[StateDef 1;\n\tsprpriority: 1;\n]', result)
         self.assertIn('empty attribute ignored by the engine: ctrl', result)
+
+    def test_attributes_are_removed_from_negative_and_plus_one_states(self):
+        for number in ('-2', '+1'):
+            with self.subTest(number=number):
+                source = f'[Statedef {number}]\ntype = S\nctrl =\n'
+                result = convert_cns_to_zss(source)
+
+                self.assertIn(f'[StateDef {number}]\n', result)
+                self.assertIn('in negative states: type: S\n', result)
+                self.assertNotIn('WARNING', convert_cns_to_zss(source, False))
+
+        self.assertIn('\ttype: S;', convert_cns_to_zss('[Statedef 1]\ntype = S\n'))
 
     def test_map_assignment_becomes_map_and_value(self):
         source = (

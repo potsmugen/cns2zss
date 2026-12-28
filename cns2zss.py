@@ -608,12 +608,25 @@ def parse_state_block(lines):
     if current_controller:
         state['controllers'].append(current_controller)
 
+    is_negative = state['no'] == '+1' or (
+        isinstance(state['no'], int) and state['no'] < 0
+    )
+
     for attribute, value in list(state['attributes'].items()):
-        if not value and attribute in EMPTY_ATTRIBUTE_IS_IGNORED:
-            del state['attributes'][attribute]
-            state['attr_warnings'].append(
-                f'# WARNING: empty attribute ignored by the engine: {attribute}'
+        # Negative states are never entered; ZSS refuses attributes there
+        if is_negative:
+            warning = (
+                'attribute ignored by the engine in negative states: '
+                f'{attribute}: {value}'
             )
+        elif not value and attribute in EMPTY_ATTRIBUTE_IS_IGNORED:
+            warning = f'empty attribute ignored by the engine: {attribute}'
+        else:
+            warning = None
+
+        if warning:
+            del state['attributes'][attribute]
+            state['attr_warnings'].append(f'# WARNING: {warning}'.rstrip())
 
             if attribute in state['attr_comments']:
                 state['pure_comments'].append(state['attr_comments'].pop(attribute))
@@ -641,7 +654,7 @@ def parse_state_block(lines):
                 )
 
     # ZSS rejects persistent in negative states and +1, so drop it there.
-    if state['no'] == '+1' or (isinstance(state['no'], int) and state['no'] < 0):
+    if is_negative:
         for controller in state['controllers']:
             controller['persistent'] = None
             controller['special_comments'].pop('persistent', None)

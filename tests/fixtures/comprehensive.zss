@@ -161,9 +161,8 @@ Null{}
 # State +1
 #============================================================
 
-[StateDef +1;
-	type: S;
-]
+[StateDef +1]
+# WARNING: attribute ignored by the engine in negative states: type: S
 
 # ===== Edge cases found on real characters; see AGENTS.md =====
 
@@ -311,6 +310,9 @@ if B {
 #============================================================
 
 [StateDef -2]
+# WARNING: attribute ignored by the engine in negative states: type: S
+# WARNING: attribute ignored by the engine in negative states: ctrl: 1
+# Negative attribute comment
 
 # NoPersistent
 if A {

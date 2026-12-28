@@ -40,6 +40,7 @@ Sources: MUGEN 1.1 CNS doc and Ikemen GO `src/compiler.go`. Put reference docs i
 - `if cond { ... }` evaluates `cond` once for the whole block.
 - `persistent(N)` in a negative state or `+1` is a compile error.
 - Duplicate `[StateDef N]` in one file is a compile error.
+- Attributes on negative states or `+1` are a compile error in Ikemen builds after v1.0.0; CNS ignores them.
 - `varSet`/`varAdd`/`parentVarSet`/`parentVarAdd` still compile, though the wiki calls them obsolete in favor of `:=`.
 
 ## Architecture
@@ -209,6 +210,7 @@ In `format_controller_body`, if the CNS sets `ignorehitpause` on `explod`, `modi
 
 ## Regressions
 
+- Attributes on negative states and `+1` are removed with a warning; newer Ikemen builds refuse to load a ZSS that has them.
 - Empty parameters and StateDef attributes the engine skips are removed with a warning instead of producing `y: `, which ZSS refuses to load.
 - Lines are split with `split_lines()`, never `str.splitlines()`: the latter also breaks on byte 0x85 (`…` in Windows-1252), which turned the rest of a comment into code. Windows-1252 is tried before latin-1.
 - `persistent` over 128 is dropped (ZSS would fire every Nth time), and empty `persistent =` / `ignorehitpause =` no longer produce `persistent()` / a set flag.

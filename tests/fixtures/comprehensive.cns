@@ -267,6 +267,8 @@ type = Null
 trigger1 = 1
 
 [Statedef -2]
+type = S ; Negative attribute comment
+ctrl = 1
 [State -2, NoPersistent]
 type = Null
 trigger1 = A
