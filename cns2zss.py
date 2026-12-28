@@ -1189,7 +1189,15 @@ def convert_cns_to_zss(
             output.extend(pending)
             pending = []
 
-        output.append(raw_line)
+        # The engine skips stray lines before the first section; ZSS won't load with them
+        text = f'line outside a state ignored by the engine: {raw_line.strip()}'
+
+        if warnings is not None:
+            warnings.append(text)
+
+        if keep_warnings:
+            output.append(f'# WARNING: {text}')
+
         index += 1
 
     if pending:

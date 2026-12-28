@@ -79,6 +79,7 @@ Sources: MUGEN 1.1 CNS doc and Ikemen GO `src/compiler.go`. Put reference docs i
 Rule: anything that needs manual adjustment is never removed:
 - `:=` warnings and original blocks. An invalid `[State]` tail containing `:=` is kept whole.
 - Load errors: controllers the engine rejects (no `type`, empty trigger, no `trigger1`) make the character fail to load. Don't "fix" broken input by dropping them; always keep the warning.
+- Don't spend effort on input that doesn't load in CNS. Before fixing something, check that the original CNS loads.
 
 Ordinary source comments are never affected.
 
@@ -210,6 +211,7 @@ In `format_controller_body`, if the CNS sets `ignorehitpause` on `explod`, `modi
 
 ## Regressions
 
+- Stray lines before the first section become warnings instead of being copied as they are; the engine skips them, but ZSS refuses to load with them.
 - Two variables of different types in one VarSet (`var(1)` + `fvar(2)`) keep the first, like two of the same type; ZSS refuses to load with both. Ikemen's CNS doesn't guarantee which one it sets.
 - Attributes on negative states and `+1` are removed with a warning; newer Ikemen builds refuse to load a ZSS that has them.
 - Empty parameters and StateDef attributes the engine skips are removed with a warning instead of producing `y: `, which ZSS refuses to load.

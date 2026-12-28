@@ -68,6 +68,8 @@ class CNS2ZSSTest(unittest.TestCase):
         convert_cns_to_zss(read_fixture('comprehensive.cns'), warnings=warnings)
 
         self.assertEqual(warnings, [
+            'line outside a state ignored by the engine: '
+            'author = Someone ; Stray line comment',
             'Removed [Data] section',
             'State 10 [ParentVarAdd]: duplicate parameter: value: 3',
             'State 10 [DuplicateParameter]: duplicate parameter: text: "second"',
@@ -402,6 +404,17 @@ class CNS2ZSSTest(unittest.TestCase):
                 )
 
                 self.assertIn('varSet{v: 1; value: 5}', result)
+
+    def test_stray_lines_before_the_first_section_are_not_copied(self):
+        source = '; Banner\nauthor = Someone ; me\n\n[Statedef 1]\n'
+
+        self.assertTrue(convert_cns_to_zss(source).startswith(
+            '# Banner\n'
+            '# WARNING: line outside a state ignored by the engine: '
+            'author = Someone ; me\n'
+        ))
+        self.assertNotIn('author', convert_cns_to_zss(source, False))
+        self.assertIn('# Banner\n', convert_cns_to_zss(source, False))
 
     def test_map_assignment_becomes_map_and_value(self):
         source = (
