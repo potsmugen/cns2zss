@@ -188,11 +188,14 @@ class CNS2ZSSGuiTest(unittest.TestCase):
             call('  6 warnings, 4 need manual fixing', 'manual_fix'),
             call('  WARNING: Removed [Command] section (x2)', None),
             call('  WARNING: State 1 [A]: assignment operator `:=` found. '
-                 'Manual adjustment required.', 'manual_fix'),
-            call(f'  WARNING: State 1 [B]: no type; {rejects}', 'manual_fix'),
-            call(f'  WARNING: State 1 [C]: no trigger1; {rejects}', 'manual_fix'),
-            call(f'  WARNING: State 1 [D]: trigger1 is empty; {rejects}',
+                 'Manual adjustment required. (input line 4, output line 11)',
                  'manual_fix'),
+            call(f'  WARNING: State 1 [B]: no type; {rejects} '
+                 '(input line 7, output line 19)', 'manual_fix'),
+            call(f'  WARNING: State 1 [C]: no trigger1; {rejects} '
+                 '(input line 9, output line 24)', 'manual_fix'),
+            call(f'  WARNING: State 1 [D]: trigger1 is empty; {rejects} '
+                 '(input line 11, output line 27)', 'manual_fix'),
         ])
 
     def test_convert_selected_uses_the_only_file_when_none_selected(self):

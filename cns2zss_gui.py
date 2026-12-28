@@ -12,6 +12,7 @@ from tkinter import filedialog, font, messagebox, scrolledtext, ttk
 
 from cns2zss import (
     convert_cns_to_zss,
+    needs_manual_fix,
     read_file_with_encoding,
     write_file_atomically,
 )
@@ -34,13 +35,6 @@ def enable_sharp_text():
     except (ImportError, AttributeError, OSError):
         # Already set, or not supported by this Windows version
         pass
-
-
-# How the converter words the warnings that need fixing by hand
-MANUAL_FIX_ENDINGS = (
-    "Manual adjustment required.",
-    "the engine rejects this controller",
-)
 
 
 class Tooltip:
@@ -379,7 +373,7 @@ class CNS2ZSSApp:
             return
 
         total = len(warnings)
-        manual = sum(w.endswith(MANUAL_FIX_ENDINGS) for w in warnings)
+        manual = sum(needs_manual_fix(warning) for warning in warnings)
         summary = f"  {total} warning{'s' if total > 1 else ''}"
         if manual:
             summary += f", {manual} need{'s' if manual == 1 else ''} manual fixing"
@@ -387,10 +381,9 @@ class CNS2ZSSApp:
 
         for warning, count in Counter(warnings).items():
             repeats = f" (x{count})" if count > 1 else ""
-            needs_fix = warning.endswith(MANUAL_FIX_ENDINGS)
             self.log(
                 f"  WARNING: {warning}{repeats}",
-                "manual_fix" if needs_fix else None
+                "manual_fix" if needs_manual_fix(warning) else None
             )
 
     def convert_files(self, use_selection):

@@ -1,4 +1,5 @@
 import re
+import re
 import subprocess
 import sys
 import tempfile
@@ -63,11 +64,15 @@ class CNS2ZSSTest(unittest.TestCase):
 
         self.assertEqual(actual, expected)
 
+    @staticmethod
+    def without_line_numbers(warnings):
+        return [re.sub(r' \(input line .*\)$', '', text) for text in warnings]
+
     def test_comprehensive_fixture_warnings(self):
         warnings = []
         convert_cns_to_zss(read_fixture('comprehensive.cns'), warnings=warnings)
 
-        self.assertEqual(warnings, [
+        self.assertEqual(self.without_line_numbers(warnings), [
             'line outside a state ignored by the engine: '
             'author = Someone ; Stray line comment',
             'Removed [Data] section',
@@ -159,7 +164,50 @@ class CNS2ZSSTest(unittest.TestCase):
                 kept, removed = [], []
                 convert_cns_to_zss(source, True, kept)
                 convert_cns_to_zss(source, False, removed)
-                self.assertEqual(kept, removed)
+                self.assertEqual(
+                    self.without_line_numbers(kept),
+                    self.without_line_numbers(removed),
+                )
+
+    def test_invariant_manual_fixes_have_correct_line_numbers(self):
+        for name, source in self.fixture_sources():
+            for keep in (True, False):
+                warnings = []
+                output = convert_cns_to_zss(source, keep, warnings)
+                source_lines = cns2zss.split_lines(source)
+                output_lines = output.split('\n')
+
+                for warning in warnings:
+                    if not cns2zss.needs_manual_fix(warning):
+                        self.assertNotIn('(input line', warning)
+                        continue
+
+                    with self.subTest(fixture=name, keep=keep, warning=warning):
+                        match = re.search(
+                            r'\[(\w+)\]: (.{7}).* '
+                            r'\(input line (\d+), output line (\d+)\)$',
+                            warning,
+                        )
+                        label, text, in_line, out_line = match.groups()
+                        header = source_lines[int(in_line) - 1]
+                        self.assertTrue(header.startswith('[State '))
+                        self.assertIn(label, header)
+                        self.assertIn(
+                            f'# WARNING: {text}', output_lines[int(out_line) - 1]
+                        )
+
+    def test_no_output_line_if_a_comment_looks_like_a_warning(self):
+        warnings = []
+        convert_cns_to_zss(
+            '; WARNING: no type; the engine rejects this controller\n'
+            '[Statedef 1]\n[State 1, a]\ntrigger1 = 1\n',
+            warnings=warnings,
+        )
+
+        self.assertEqual(warnings, [
+            'State 1 [a]: no type; the engine rejects this controller '
+            '(input line 3)',
+        ])
 
     def test_invariant_removing_only_keeps_manual_fixes(self):
         allowed = ('assignment operator `:=`', 'the engine rejects this controller')

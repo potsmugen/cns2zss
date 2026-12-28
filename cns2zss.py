@@ -23,6 +23,12 @@ MAX_PARAMS_ON_LINE = 3
 # If one‑line controller body exceeds this length, split into multiple lines
 MAX_ONE_LINE_LEN = 100
 
+# Endings of the warnings that need fixing by hand
+MANUAL_FIX_ENDINGS = (
+    'Manual adjustment required.',
+    'the engine rejects this controller',
+)
+
 # Like Ikemen, only the first token counts: `[Statedef 200, Punch]` is state 200.
 STATEDEF_RE = re.compile(
     r'^\s*\[\s*Statedef\s+'
@@ -283,8 +289,11 @@ def remove_empty_parameters(controller):
         )
 
 
-def parse_state_block(lines):
-    """Parse one complete Statedef block."""
+def parse_state_block(lines, first_line=1):
+    """Parse one complete Statedef block.
+
+    first_line is the block's line number in the input, for warnings.
+    """
     state = {
         'no': None,
         'attributes': {},
@@ -354,6 +363,7 @@ def parse_state_block(lines):
                 controller_comment = label or None
 
             controller_lines = []
+            header_line = first_line + index
             index += 1
 
             while index < len(lines):
@@ -394,6 +404,7 @@ def parse_state_block(lines):
                 'persistent': None,
                 'ignorehitpause': None,
                 'comment': controller_comment,
+                'line': header_line,
                 'comments_before': header_comments,
                 'unclosed': not stripped.endswith(']'),
                 'pure_comments': (
@@ -848,7 +859,12 @@ def generate_zss_state(state, keep_warnings=True, warnings=None):
         if controller and controller.get('comment'):
             where += f" [{controller['comment']}]"
 
-        warnings.append(f"{where}: {text.strip().removeprefix('# WARNING: ')}")
+        message = f"{where}: {text.strip().removeprefix('# WARNING: ')}"
+
+        if message.endswith(MANUAL_FIX_ENDINGS):
+            message += f" (input line {controller['line']})"
+
+        warnings.append(message)
 
     for text in state['attr_warnings']:
         log(text)
@@ -1107,6 +1123,31 @@ def find_state_end(lines, index):
     return index + 1 + len(own)
 
 
+def needs_manual_fix(warning: str) -> bool:
+    """True if a logged warning is about something to fix by hand."""
+    return any(ending in warning for ending in MANUAL_FIX_ENDINGS)
+
+
+def add_output_lines(warnings, start, zss):
+    """Add the ZSS line number to the manual-fix warnings from `start` on."""
+    logged = [
+        index for index in range(start, len(warnings))
+        if needs_manual_fix(warnings[index])
+    ]
+    written = [
+        number for number, line in enumerate(zss.split('\n'), 1)
+        if line.strip().startswith('# WARNING: ')
+        and line.rstrip().endswith(MANUAL_FIX_ENDINGS)
+    ]
+
+    # A source comment can look like a warning; better no number than a wrong one
+    if len(logged) != len(written):
+        return
+
+    for index, number in zip(logged, written):
+        warnings[index] = f'{warnings[index][:-1]}, output line {number})'
+
+
 def convert_cns_to_zss(
     content: str,
     keep_warnings: bool = True,
@@ -1117,6 +1158,7 @@ def convert_cns_to_zss(
     keep_warnings=False drops warnings and code the engine ignores anyway.
     `:=` warnings are always kept, since they need manual adjustment.
     If `warnings` is a list, every warning is appended to it for logging.
+    Those that need manual fixing also get their input and output line.
     """
     if not any(
         STATEDEF_RE.match(strip_comment_for_parsing(line))
@@ -1127,6 +1169,7 @@ def convert_cns_to_zss(
     lines = split_lines(content)
     output = []
     pending = []
+    first_warning = len(warnings) if warnings is not None else 0
     seen_states = set()
     index = 0
 
@@ -1182,7 +1225,7 @@ def convert_cns_to_zss(
                 pending = []
 
             next_index = find_state_end(lines, index)
-            state = parse_state_block(lines[index:next_index])
+            state = parse_state_block(lines[index:next_index], index + 1)
             output.append(generate_zss_state(state, keep_warnings, warnings))
             index = next_index
             continue
@@ -1249,10 +1292,13 @@ def convert_cns_to_zss(
             result.append(line)
             previous_blank = False
 
-    final_result = '\n'.join(result)
-
     # Always terminate generated ZSS files with one standard LF line break.
-    return final_result.rstrip('\n') + '\n'
+    final_result = '\n'.join(result).rstrip('\n') + '\n'
+
+    if warnings is not None:
+        add_output_lines(warnings, first_warning, final_result)
+
+    return final_result
 
 
 # ----------------------------------------------------------------------
