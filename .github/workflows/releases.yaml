@@ -49,6 +49,20 @@ jobs:
         run: |
           python -c 'import zipfile; archive = zipfile.ZipFile("cns2zss_latest.zip"); required = {"cns2zss_gui.exe", "cns2zss.py", "cns2zss_gui.py", "assets/icon.ico", "assets/icon.png"}; missing = required.difference(archive.namelist()); assert not missing, f"Missing release files: {missing}"'
 
+      # The default screen can be too small for the whole window
+      - name: Use a bigger screen
+        continue-on-error: true
+        shell: powershell
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+
+      # A failed screenshot shouldn't stop the release
+      - name: Take README screenshot
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          python -m pip install pillow
+          python .github/screenshot.py "C:\Ikemen GO" screenshot.png
+
       # Recreate the release to refresh GitHub's source archives and published date.
       - name: Refresh latest release tag
         env:
@@ -56,6 +70,8 @@ jobs:
         run: |
           gh release view latest --json tagName 2>$null
           if ($LASTEXITCODE -eq 0) {
+            # Keep the last screenshot if there's no new one
+            if (-not (Test-Path screenshot.png)) { gh release download latest --pattern screenshot.png 2>$null }
             gh release delete latest --yes --cleanup-tag
             if ($LASTEXITCODE -ne 0) { throw "Could not delete existing latest release" }
           }
@@ -69,7 +85,9 @@ jobs:
           name: Latest (nightly build)
           prerelease: false
           overwrite_files: true
-          files: cns2zss_latest.zip
+          files: |
+            cns2zss_latest.zip
+            screenshot.png
           body: |
             Latest build from commit ${{ github.sha }}.
 

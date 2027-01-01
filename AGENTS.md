@@ -187,6 +187,7 @@ In `format_controller_body`, if the CNS sets `ignorehitpause` on `explod`, `modi
 - Source and assets are kept in the repository; generated `.exe` files are never committed.
 - `.github/workflows/releases.yaml` serializes builds on pushes to `main`, moves the `latest` tag to that commit, and recreates the GitHub Release so its published date and generated source archives stay current.
 - The release ZIP contains the executable, both Python scripts, and both formats of the same app icon; the workflow verifies those ZIP entries before publishing.
+- The README screenshot is taken by `.github/screenshot.py` during that build and uploaded to the release. It converts made-up files in the real window, so update it if the GUI names it uses change. If it fails, the release keeps the last one. Pillow is only installed for this step.
 - Versioned releases are not built by this workflow.
 
 ## Tests

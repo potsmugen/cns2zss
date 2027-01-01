@@ -4,6 +4,8 @@ A Python script that converts M.U.G.E.N CNS character state files to Ikemen GO Z
 
 ![CNS to ZSS icon](assets/icon.png)
 
+![Converter window after converting three files](../../releases/latest/download/screenshot.png)
+
 ## What this tool does
 
 - Mechanical syntax conversion.
