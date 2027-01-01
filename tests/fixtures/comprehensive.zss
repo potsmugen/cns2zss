@@ -347,6 +347,8 @@ if A {
 	type: A;
 ]
 
+# WARNING: Duplicate state Const(statejump) removed
+
 # WARNING: Duplicate state 200 removed
 
 # Section after a duplicate state

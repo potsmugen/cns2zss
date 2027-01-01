@@ -291,6 +291,9 @@ persistent = 0
 [Statedef const(StateJump)]
 type = A
 
+[Statedef Const(statejump)]
+type = S
+
 [Statedef 200]
 type = S
 

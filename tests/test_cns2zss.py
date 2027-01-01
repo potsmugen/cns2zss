@@ -106,6 +106,7 @@ class CNS2ZSSTest(unittest.TestCase):
             'the engine ignores the rest of this state',
             'State -2: attribute ignored by the engine in negative states: type: S',
             'State -2: attribute ignored by the engine in negative states: ctrl: 1',
+            'Duplicate state Const(statejump) removed',
             'Duplicate state 200 removed',
             'Removed [Remap] section',
         ])
@@ -665,6 +666,20 @@ class CNS2ZSSTest(unittest.TestCase):
         self.assertIn('# WARNING: Duplicate state 1 removed', output)
         self.assertIn('# next section', output)
         self.assertIn('# Removed [Data] section', output)
+
+    def test_duplicate_const_states_ignore_case(self):
+        output = convert_cns_to_zss(
+            '[Statedef const(StateJump)]\ntype = A\n'
+            '[Statedef Const( statejump )]\ntype = S\n'
+            '[Statedef const(StateLand)]\ntype = S\n'
+        )
+
+        self.assertIn('[StateDef const(StateJump);', output)
+        self.assertIn(
+            '# WARNING: Duplicate state Const(statejump) removed', output
+        )
+        self.assertNotIn('[StateDef Const(statejump)', output)
+        self.assertIn('[StateDef const(StateLand);', output)
 
     def test_invalid_state_header_ends_the_state(self):
         source = (

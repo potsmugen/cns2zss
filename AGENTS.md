@@ -133,7 +133,7 @@ A state block runs from one `[Statedef]` to the next `[Statedef]` or non-state s
 
 - **Duplicate controller parameters** (including `type`, `persistent`, `ignorehitpause`): Keep first occurrence, like the engine; add warning comment: `# WARNING: duplicate parameter: key: value`. A comment on the duplicate line goes above the controller body.
 - **Duplicate StateDef attributes:** Keep first occurrence, like the engine; warning after the header and its comments: `# WARNING: duplicate attribute: key: value`.
-- **Duplicate state definitions:** Skip later occurrences with warning: `# WARNING: Duplicate state X removed`. Only the state itself is skipped (`find_state_end()`, same bounds as a normal state); following sections and trailing comments are processed normally. `+1` and `1` are distinct (`+1` is kept as a string, other numbers as ints).
+- **Duplicate state definitions:** Skip later occurrences with warning: `# WARNING: Duplicate state X removed`. Only the state itself is skipped (`find_state_end()`, same bounds as a normal state); following sections and trailing comments are processed normally. `+1` and `1` are distinct (`+1` is kept as a string, other numbers as ints). `const()` names are compared ignoring case, like the engine, but written as in the source.
 
 ### Unclosed `[State]` headers
 

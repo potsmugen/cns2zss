@@ -1194,8 +1194,10 @@ def convert_cns_to_zss(
 
         if statedef_match:
             state_number = parse_state_number(statedef_match)
+            # The engine ignores case in const() names
+            state_key = str(state_number).lower()
 
-            if state_number in seen_states:
+            if state_key in seen_states:
                 if pending:
                     output.extend(pending)
                     pending = []
@@ -1212,7 +1214,7 @@ def convert_cns_to_zss(
                 index = find_state_end(lines, index)
                 continue
 
-            seen_states.add(state_number)
+            seen_states.add(state_key)
 
             if pending:
                 while pending and pending[-1] == '':
