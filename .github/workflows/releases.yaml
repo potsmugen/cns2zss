@@ -78,11 +78,14 @@ jobs:
           git tag -f latest $env:GITHUB_SHA
           git push --force origin refs/tags/latest
 
+      - name: Set version to the build date
+        run: echo "VERSION=$(Get-Date -AsUTC -Format 'yyyy.MM.dd')" >> $env:GITHUB_ENV
+
       - name: Update latest release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: Latest (nightly build)
+          name: Version ${{ env.VERSION }} (nightly build)
           prerelease: false
           overwrite_files: true
           files: |
